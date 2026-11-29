@@ -1,9 +1,9 @@
 "use client"
 
 import type React from "react"
-import { useEffect, useMemo } from "react"
 import { X } from "lucide-react"
 import FileBadge from "@/components/file-badge"
+import { useObjectUrl } from "@/hooks/use-object-url"
 import { formatSize, getExtension, isImage } from "@/lib/files"
 
 interface SelectedFileProps {
@@ -18,13 +18,7 @@ interface SelectedFileProps {
 /** Card showing a chosen file, with an image thumbnail when possible. */
 export default function SelectedFile({ file, onRemove, disabled, aside, size = "lg" }: SelectedFileProps) {
   const ext = getExtension(file.name)
-  const previewUrl = useMemo(() => (isImage(ext) ? URL.createObjectURL(file) : null), [file, ext])
-  useEffect(
-    () => () => {
-      if (previewUrl) URL.revokeObjectURL(previewUrl)
-    },
-    [previewUrl],
-  )
+  const previewUrl = useObjectUrl(isImage(ext) ? file : null)
 
   const lg = size === "lg"
 

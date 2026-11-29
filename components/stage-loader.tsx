@@ -191,6 +191,8 @@ function Stepper({ status, step, icon }: { status: Stage; step: string; icon: Lu
 const DEFAULT_CAPTIONS: Record<ToolId, string> = {
   convert: "Converting your file",
   "remove-bg": "Detecting the subject & removing the background",
+  optimize: "Compressing your image",
+  resize: "Resizing & sharpening your image",
   zip: "Compressing your files",
   unzip: "Extracting files from the archive",
   favicon: "Rendering icons for every size",

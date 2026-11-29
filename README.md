@@ -5,7 +5,7 @@
 **Every file tool. One place.**
 
 Convert documents, media and spreadsheets, remove photo backgrounds,<br />
-zip and unzip files, generate favicons, and turn links into QR codes, all in the browser.
+optimize and resize images, zip and unzip files, generate favicons, and turn links into QR codes, all in the browser.
 
 [![Next.js](https://img.shields.io/badge/Next.js-16-black?logo=next.js)](https://nextjs.org)
 [![React](https://img.shields.io/badge/React-19-61DAFB?logo=react&logoColor=white)](https://react.dev)
@@ -34,6 +34,8 @@ zip and unzip files, generate favicons, and turn links into QR codes, all in the
 | :-------------------- | :----------------------------------------------------------------------------------------------- |
 | **Convert**           | Converts 21 input types (PDF, Word, PowerPoint, Excel, CSV, images, audio and video). The output formats offered are loaded live for each file. |
 | **Remove background** | Cuts the subject out of a PNG, JPG or WEBP photo and returns a transparent PNG with a preview.   |
+| **Optimize**          | Shrinks images (PNG, JPG, WEBP, GIF, BMP, TIFF) with a quality slider, optional max size (4K, 1920, 1280) and conversion to JPG, PNG or WebP. Removes camera and GPS data unless asked to keep it. Shows how much space was saved and a before/after slider. |
+| **Resize**            | Resizes or upscales images by scale (0.25×–4×) or to an exact width and height, with an aspect-ratio lock and crop, fit or stretch options. Enlarged images are sharpened (auto, low, medium or high) to stay crisp. Shows the output size before you start, and a before/after slider. |
 | **Zip**               | Bundles up to 50 files of any type into one `.zip` with a custom name.                           |
 | **Unzip**             | Lists every file inside a `.zip`, with its folder path, and downloads them one at a time.        |
 | **Favicon**           | Builds a full favicon pack (ICO, PNG sizes, Apple and Android icons, manifest and `<head>` HTML) from text, an emoji or an image. Text can use any Google Font or an uploaded font file (TTF, OTF, TTC, WOFF, WOFF2). Includes a live light/dark preview. |
@@ -108,6 +110,7 @@ filer/
 ├── components/
 │   ├── tools/
 │   │   ├── convert-tool.tsx # Convert and Remove background
+│   │   ├── image-tool.tsx   # Optimize and Resize, with before/after slider
 │   │   ├── zip-tool.tsx
 │   │   ├── unzip-tool.tsx
 │   │   ├── favicon-tool.tsx
@@ -137,6 +140,8 @@ The frontend talks to [filer-api](https://filer-api.onrender.com/docs):
 | `POST` | `/convert`                        | Convert                                |
 | `GET`  | `/progress/{job_id}`              | Convert: poll conversion status        |
 | `POST` | `/remove-background`              | Remove background                      |
+| `POST` | `/image/optimize`                 | Optimize                               |
+| `POST` | `/image/resize`                   | Resize                                 |
 | `POST` | `/zip`                            | Zip                                    |
 | `POST` | `/unzip`                          | Unzip                                  |
 | `GET`  | `/favicon/options`                | Favicon: shapes, fonts and limits      |

@@ -1,6 +1,6 @@
-import { AppWindow, Package, PackageOpen, QrCode, Repeat, WandSparkles, type LucideIcon } from "lucide-react"
+import { AppWindow, ImageDown, ImageUpscale, Package, PackageOpen, QrCode, Repeat, WandSparkles, type LucideIcon } from "lucide-react"
 
-export type ToolId = "convert" | "remove-bg" | "zip" | "unzip" | "favicon" | "qr"
+export type ToolId = "convert" | "remove-bg" | "optimize" | "resize" | "zip" | "unzip" | "favicon" | "qr"
 
 export interface Tool {
   id: ToolId
@@ -25,6 +25,20 @@ export const TOOLS: Tool[] = [
     icon: WandSparkles,
     step: "Remove BG",
     description: "Cut out the subject into a transparent PNG",
+  },
+  {
+    id: "optimize",
+    label: "Optimize",
+    icon: ImageDown,
+    step: "Optimize",
+    description: "Shrink image files without visible quality loss",
+  },
+  {
+    id: "resize",
+    label: "Resize",
+    icon: ImageUpscale,
+    step: "Resize",
+    description: "Resize or upscale images and keep them sharp",
   },
   {
     id: "zip",

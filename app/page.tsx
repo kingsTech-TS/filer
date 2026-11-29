@@ -7,6 +7,7 @@ import ZipTool from "@/components/tools/zip-tool"
 import UnzipTool from "@/components/tools/unzip-tool"
 import FaviconTool from "@/components/tools/favicon-tool"
 import QrTool from "@/components/tools/qr-tool"
+import ImageTool from "@/components/tools/image-tool"
 import ThemeToggle from "@/components/theme-toggle"
 import { TOOLS, type ToolId } from "@/lib/tools"
 
@@ -62,7 +63,7 @@ export default function Home() {
             </span>
           </h1>
           <p className="mt-5 text-base sm:text-lg text-fg-muted">
-            Convert documents, media and spreadsheets, remove photo backgrounds, zip and unzip files, generate
+            Convert documents, media and spreadsheets, remove photo backgrounds, optimize and resize images, zip and unzip files, generate
             favicons, and turn links into QR codes — in seconds.
           </p>
         </div>
@@ -104,6 +105,8 @@ export default function Home() {
             <div key={tool} className="animate-fade-up">
               {tool === "convert" && <ConvertTool mode="convert" />}
               {tool === "remove-bg" && <ConvertTool mode="remove-bg" />}
+              {tool === "optimize" && <ImageTool mode="optimize" />}
+              {tool === "resize" && <ImageTool mode="resize" />}
               {tool === "zip" && <ZipTool />}
               {tool === "unzip" && <UnzipTool />}
               {tool === "favicon" && <FaviconTool />}

@@ -5,6 +5,7 @@ import { useEffect, useMemo, useState } from "react"
 import { AppWindow, FileType, Image as ImageIcon, Moon, Pencil, RotateCcw, Smile, Sun, Type, Upload } from "lucide-react"
 import Dropzone from "@/components/dropzone"
 import SelectedFile from "@/components/selected-file"
+import { useObjectUrl } from "@/hooks/use-object-url"
 import TaskView from "@/components/task-view"
 import DownloadButton, { DownloadIconButton } from "@/components/download-button"
 import FileBadge from "@/components/file-badge"
@@ -408,13 +409,7 @@ export default function FaviconTool() {
   const textCapped = cfg.source === "text" && cfg.fontSize > maxTextPercent + 0.5
   const previewCfg: Config = { ...fontCfg, fontSize: Math.min(cfg.fontSize, maxTextPercent) }
 
-  const imageUrl = useMemo(() => (cfg.image ? URL.createObjectURL(cfg.image) : null), [cfg.image])
-  useEffect(
-    () => () => {
-      if (imageUrl) URL.revokeObjectURL(imageUrl)
-    },
-    [imageUrl],
-  )
+  const imageUrl = useObjectUrl(cfg.image)
 
   const selectImage = (f: File) => {
     const err = validateFile(f, options.image_formats)
