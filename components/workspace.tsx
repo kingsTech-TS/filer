@@ -77,8 +77,8 @@ export default function Workspace({ initialTool }: { initialTool: ToolId }) {
   return (
     <div className="min-h-screen bg-navy p-2 sm:p-6 lg:p-10 dark:bg-[#0b1230]">
       <div className="mx-auto grid max-w-[88rem] gap-4 rounded-[28px] bg-sunken p-3 sm:p-5 dark:bg-page lg:grid-cols-[14.5rem_minmax(0,1fr)] xl:grid-cols-[14.5rem_minmax(0,1fr)_18.75rem]">
-        {/* Left: brand, tools, info */}
-        <aside className="flex flex-col gap-4 self-start lg:row-span-2 xl:row-span-1">
+        {/* Left: brand, tools, info. Sticks while the middle column scrolls; scrolls itself if taller than the window */}
+        <aside className="flex flex-col gap-4 self-start lg:row-span-2 xl:row-span-1 lg:sticky lg:top-6 lg:max-h-[calc(100vh-3rem)] lg:overflow-y-auto lg:rounded-2xl [scrollbar-width:none] [&>*]:shrink-0">
           <div className={`${side} flex flex-col p-4`}>
             <div className="flex items-center justify-between gap-2 px-2 pt-1">
               <Logo textClassName="text-cream" />
@@ -185,7 +185,7 @@ export default function Workspace({ initialTool }: { initialTool: ToolId }) {
         </main>
 
         {/* Right: spotlight + formats */}
-        <aside className="flex flex-col gap-4 self-start lg:col-start-2 xl:col-start-auto">
+        <aside className="flex flex-col gap-4 self-start lg:col-start-2 xl:col-start-auto xl:sticky xl:top-6 xl:max-h-[calc(100vh-3rem)] xl:overflow-y-auto xl:rounded-2xl [scrollbar-width:none] [&>*]:shrink-0">
           <div className="relative overflow-hidden rounded-2xl bg-navy p-5 text-cream ring-1 ring-white/5 dark:bg-card dark:ring-tint/10">
             <div aria-hidden className="absolute -right-16 -top-16 w-48 h-48 rounded-full bg-brand/30 blur-3xl" />
             <div aria-hidden className="absolute inset-0 bg-dots opacity-25 [--filer-tint:#f7f2ea]" />
