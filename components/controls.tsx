@@ -106,7 +106,7 @@ export function Slider({
       onChange={(e) => onChange(Number(e.target.value))}
       className="w-full h-1.5 rounded-full appearance-none cursor-pointer accent-violet-400 disabled:opacity-50"
       style={{
-        background: `linear-gradient(to right, #a78bfa ${pct}%, color-mix(in oklab, var(--color-tint) 10%, transparent) ${pct}%)`,
+        background: `linear-gradient(to right, var(--color-violet-500) ${pct}%, color-mix(in oklab, var(--color-tint) 10%, transparent) ${pct}%)`,
       }}
     />
   )
@@ -193,7 +193,7 @@ export function ColorField({
       {allowTransparent && (
         <button
           type="button"
-          onClick={() => onChange(transparent ? "#7c3aed" : "transparent")}
+          onClick={() => onChange(transparent ? "#1c2b5a" : "transparent")}
           disabled={disabled}
           aria-pressed={transparent}
           title="Transparent background"

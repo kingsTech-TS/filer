@@ -1,158 +1,279 @@
-"use client"
-
-import { useState } from "react"
-import { Check, ShieldCheck, Zap } from "lucide-react"
-import ConvertTool from "@/components/tools/convert-tool"
-import ZipTool from "@/components/tools/zip-tool"
-import UnzipTool from "@/components/tools/unzip-tool"
-import FaviconTool from "@/components/tools/favicon-tool"
-import QrTool from "@/components/tools/qr-tool"
-import ImageTool from "@/components/tools/image-tool"
+import Link from "next/link"
+import { ArrowRight, Check, Download, MousePointerClick, Upload } from "lucide-react"
+import Logo, { LogoMark } from "@/components/logo"
 import ThemeToggle from "@/components/theme-toggle"
-import { TOOLS, type ToolId } from "@/lib/tools"
+import FileBadge from "@/components/file-badge"
+import { TOOLS, TOOL_BY_ID } from "@/lib/tools"
+import { MAX_FILE_SIZE_MB, MAX_ZIP_FILES } from "@/lib/api"
+
+const card = "rounded-2xl bg-card ring-1 ring-tint/10 shadow-xl shadow-navy/10 dark:shadow-black/30"
+
+/** Small labelled tile, like a sticky note pointing at a tool. */
+function ToolTag({ id, className }: { id: keyof typeof TOOL_BY_ID; className: string }) {
+  const { icon: Icon, label } = TOOL_BY_ID[id]
+  return (
+    <div className={`absolute hidden lg:flex items-center gap-2 px-3 py-2 text-xs font-medium text-fg-2 animate-float ${card} ${className}`}>
+      <Icon className="w-3.5 h-3.5 text-violet-600 dark:text-brand" />
+      {label}
+    </div>
+  )
+}
+
+/** Deterministic little QR-like pattern for the mock card. */
+function MiniQr() {
+  const cells = Array.from({ length: 81 }, (_, i) => {
+    const x = i % 9
+    const y = Math.floor(i / 9)
+    const finder = (x < 3 && y < 3) || (x > 5 && y < 3) || (x < 3 && y > 5)
+    return finder ? !(x % 6 === 1 && y % 6 === 1) : (x * 7 + y * 13 + x * y) % 3 === 0
+  })
+  return (
+    <div className="grid grid-cols-9 gap-px p-1.5 rounded-md bg-white w-16 h-16">
+      {cells.map((on, i) => (
+        <span key={i} className={on ? "bg-navy rounded-[1px]" : ""} />
+      ))}
+    </div>
+  )
+}
+
+const FORMATS = ["pdf", "docx", "xlsx", "png", "mp4", "zip"]
+
+const STEPS = [
+  {
+    icon: Upload,
+    title: "Upload",
+    text: `Drag and drop or browse. Up to ${MAX_FILE_SIZE_MB} MB per file, and up to ${MAX_ZIP_FILES} files in one zip.`,
+  },
+  {
+    icon: MousePointerClick,
+    title: "Pick what you need",
+    text: "Choose an output format, a size, a background cut-out, a favicon style or a link to encode.",
+  },
+  {
+    icon: Download,
+    title: "Download",
+    text: "Your file is processed in the cloud and ready to download in seconds.",
+  },
+]
 
 export default function Home() {
-  const [tool, setTool] = useState<ToolId>("convert")
-
-  const selectTool = (id: ToolId, scroll = false) => {
-    setTool(id)
-    if (scroll) document.getElementById("tools")?.scrollIntoView({ behavior: "smooth", block: "start" })
-  }
-
   return (
-    <div className="relative min-h-screen overflow-hidden bg-page text-fg">
-      {/* Background */}
-      <div aria-hidden className="pointer-events-none absolute inset-0">
-        <div className="absolute -top-40 left-1/2 -translate-x-[70%] w-[38rem] h-[38rem] rounded-full bg-indigo-600/25 blur-[120px] animate-blob" />
-        <div className="absolute top-20 left-1/2 translate-x-[5%] w-[32rem] h-[32rem] rounded-full bg-fuchsia-600/20 blur-[120px] animate-blob [animation-delay:-6s]" />
-        <div className="absolute bottom-[-12rem] left-1/2 -translate-x-1/2 w-[40rem] h-[30rem] rounded-full bg-violet-700/15 blur-[120px] animate-blob [animation-delay:-12s]" />
-        <div className="absolute inset-0 bg-grid" />
-      </div>
-
+    <div className="relative min-h-screen bg-page text-fg">
       {/* Nav */}
-      <header className="relative z-10 mx-auto flex max-w-6xl items-center justify-between px-4 sm:px-6 py-5">
-        <div className="flex items-center gap-2.5">
-          <div className="grid place-items-center w-9 h-9 rounded-xl bg-navy ring-1 ring-inset ring-tint/10 shadow-lg shadow-navy/30">
-            <svg viewBox="0 0 24 24" className="w-5 h-5 text-brand" fill="none" stroke="currentColor" strokeWidth={2.2} strokeLinecap="round" strokeLinejoin="round">
-              <path d="M7 3h7l5 5v11a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z" />
-              <path d="M9 13h6M13 10l3 3-3 3" />
-            </svg>
-          </div>
-          <span className="text-lg font-semibold tracking-tight">Filer</span>
-        </div>
+      <header className="relative z-20 mx-auto flex max-w-7xl items-center justify-between gap-4 px-4 sm:px-6 py-5">
+        <Logo />
+        <nav aria-label="Main" className="hidden md:flex items-center gap-8 text-sm font-medium text-fg-3">
+          <a href="#tools" className="hover:text-fg transition-colors">Tools</a>
+          <a href="#how" className="hover:text-fg transition-colors">How it works</a>
+          <a href="#formats" className="hover:text-fg transition-colors">Formats</a>
+        </nav>
         <div className="flex items-center gap-2">
-          <span className="hidden sm:inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs text-fg-muted bg-tint/5 ring-1 ring-inset ring-tint/10">
-            <span className="relative flex w-2 h-2">
-              <span className="absolute inline-flex w-full h-full rounded-full bg-emerald-400 opacity-60 animate-ping" />
-              <span className="relative inline-flex w-2 h-2 rounded-full bg-emerald-400" />
-            </span>
-            Free · No sign-up
-          </span>
           <ThemeToggle />
+          <Link
+            href="/get-started"
+            className="inline-flex items-center h-9 px-4 rounded-lg text-sm font-semibold text-navy bg-brand hover:bg-violet-400 shadow-md shadow-brand/25 transition-colors"
+          >
+            Get Started
+          </Link>
         </div>
       </header>
 
-      <main className="relative z-10 mx-auto max-w-6xl px-4 sm:px-6 pt-8 sm:pt-14 pb-20">
+      <main>
         {/* Hero */}
-        <div className="mx-auto max-w-2xl text-center animate-fade-up">
-          <h1 className="text-4xl sm:text-6xl font-semibold tracking-tight leading-[1.05]">
-            Every file tool.
-            <br />
-            <span className="text-violet-600 dark:text-brand">
-              One place.
-            </span>
-          </h1>
-          <p className="mt-5 text-base sm:text-lg text-fg-muted">
-            Convert documents, media and spreadsheets, remove photo backgrounds, optimize and resize images, zip and unzip files, generate
-            favicons, and turn links into QR codes — in seconds.
-          </p>
-        </div>
+        <section className="px-3 sm:px-6">
+          <div className="relative mx-auto max-w-7xl overflow-hidden rounded-[32px] bg-sunken/60 ring-1 ring-tint/10">
+            <div aria-hidden className="absolute inset-0 bg-dots [mask-image:radial-gradient(ellipse_80%_70%_at_50%_40%,black_30%,transparent_100%)]" />
+            {/* Dotted guide lines fanning out from the mark */}
+            <svg aria-hidden className="absolute inset-0 w-full h-full text-violet-500/40" preserveAspectRatio="none" viewBox="0 0 1000 600">
+              <g stroke="currentColor" strokeWidth="1.5" strokeDasharray="1 7" strokeLinecap="round" fill="none">
+                <path d="M500 130 L120 0" />
+                <path d="M500 130 L880 0" />
+                <path d="M500 130 L0 210" />
+                <path d="M500 130 L1000 210" />
+                <path d="M500 130 L330 0" />
+                <path d="M500 130 L670 0" />
+              </g>
+            </svg>
 
-        {/* Tool tabs */}
-        <nav
-          id="tools"
-          aria-label="Tools"
-          className="mx-auto mt-10 sm:mt-12 flex max-w-full w-fit gap-1 overflow-x-auto rounded-2xl p-1.5 bg-tint/[0.04] ring-1 ring-inset ring-tint/10 backdrop-blur animate-fade-up [animation-delay:80ms] [scrollbar-width:none] scroll-mt-6"
-        >
-          {TOOLS.map(({ id, label, icon: Icon }) => {
-            const active = id === tool
-            return (
-              <button
-                key={id}
-                onClick={() => selectTool(id)}
-                aria-current={active ? "page" : undefined}
-                className={`relative shrink-0 inline-flex items-center gap-2 h-10 px-4 rounded-xl text-sm font-medium transition-all duration-300 ${
-                  active
-                    ? "text-cream bg-navy shadow-lg shadow-navy/30 dark:bg-brand dark:text-navy dark:shadow-brand/30"
-                    : "text-fg-muted hover:text-fg hover:bg-tint/5"
-                }`}
+            {/* Floating tool cards (decorative) */}
+            <div aria-hidden>
+              <ToolTag id="convert" className="top-14 left-10" />
+              <div className={`absolute hidden lg:block top-12 left-44 p-2.5 animate-float [animation-delay:-2s] [--tilt:4deg] ${card}`}>
+                <div className="flex items-center gap-2">
+                  <FileBadge ext="docx" size="sm" />
+                  <ArrowRight className="w-3.5 h-3.5 text-fg-subtle" />
+                  <FileBadge ext="pdf" size="sm" />
+                </div>
+              </div>
+
+              <ToolTag id="remove-bg" className="top-48 left-6" />
+              <div className={`absolute hidden lg:block top-44 left-40 p-1.5 animate-float [animation-delay:-4s] [--tilt:-5deg] ${card}`}>
+                <div className="relative w-14 h-16 rounded-lg bg-checker overflow-hidden">
+                  <span className="absolute left-1/2 top-2.5 -translate-x-1/2 w-5 h-5 rounded-full bg-violet-400" />
+                  <span className="absolute left-1/2 bottom-0 -translate-x-1/2 w-10 h-6 rounded-t-full bg-navy" />
+                </div>
+              </div>
+
+              <ToolTag id="qr" className="top-14 right-36" />
+              <div className={`absolute hidden lg:block top-10 right-10 p-1.5 animate-float [animation-delay:-1s] [--tilt:6deg] ${card}`}>
+                <MiniQr />
+              </div>
+
+              <ToolTag id="favicon" className="top-52 right-40" />
+              <div className={`absolute hidden lg:flex items-end gap-1.5 top-48 right-10 p-2.5 animate-float [animation-delay:-3s] [--tilt:-4deg] ${card}`}>
+                <LogoMark className="w-4 h-4 rounded-[4px] shadow-none" iconClassName="w-3 h-3" />
+                <LogoMark className="w-6 h-6 rounded-md shadow-none" iconClassName="w-4 h-4" />
+                <LogoMark className="w-9 h-9 rounded-lg shadow-none" iconClassName="w-5 h-5" />
+              </div>
+
+              {/* Optimize card, bottom left */}
+              <div className={`absolute hidden lg:block bottom-16 left-8 w-64 p-4 animate-float [animation-delay:-5s] [--tilt:-6deg] ${card}`}>
+                <p className="text-[11px] font-semibold uppercase tracking-wide text-fg-subtle">Optimize</p>
+                <div className="mt-3 flex items-center gap-3">
+                  <FileBadge ext="png" size="sm" />
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate text-xs font-medium text-fg-2">photo.png</p>
+                    <div className="mt-1.5 h-1.5 rounded-full bg-tint/10">
+                      <div className="h-full w-1/3 rounded-full bg-brand" />
+                    </div>
+                  </div>
+                </div>
+                <p className="mt-2 text-[11px] text-fg-subtle">Smaller file, same look</p>
+              </div>
+
+              {/* Zip card, bottom right */}
+              <div className={`absolute hidden lg:block bottom-14 right-8 w-64 p-4 animate-float [animation-delay:-2.5s] [--tilt:5deg] ${card}`}>
+                <p className="text-[11px] font-semibold uppercase tracking-wide text-fg-subtle">Zip</p>
+                <ul className="mt-3 space-y-2">
+                  {["notes.txt", "budget.xlsx", "cover.jpg"].map((n) => (
+                    <li key={n} className="flex items-center gap-2 text-xs text-fg-3">
+                      <span className="w-1.5 h-1.5 rounded-full bg-tint/30" />
+                      {n}
+                    </li>
+                  ))}
+                </ul>
+                <div className="mt-3 flex items-center gap-2 rounded-lg bg-tint/[0.04] px-2.5 py-2">
+                  <FileBadge ext="zip" size="sm" />
+                  <span className="text-xs font-semibold text-fg-2">files.zip</span>
+                  <Check className="ml-auto w-4 h-4 text-emerald-500" />
+                </div>
+              </div>
+            </div>
+
+            {/* Copy */}
+            <div className="relative z-10 mx-auto flex max-w-3xl flex-col items-center px-5 pt-16 sm:pt-20 pb-40 sm:pb-44 text-center">
+              <LogoMark className="w-16 h-16 rounded-2xl animate-pop-in" iconClassName="w-8 h-8" />
+              <h1 className="mt-8 text-4xl sm:text-6xl font-semibold tracking-tight leading-[1.05] text-fg animate-fade-up">
+                Every file tool.
+                <br />
+                <span className="text-violet-600 dark:text-brand">One place.</span>
+              </h1>
+              <p className="mt-5 max-w-xl text-base sm:text-lg text-fg-muted animate-fade-up [animation-delay:80ms]">
+                Convert documents, media and spreadsheets, remove photo backgrounds, optimize and resize images, zip and unzip
+                files, generate favicons, and turn links into QR codes — in seconds.
+              </p>
+
+              <div id="formats" className="mt-7 flex items-center gap-3 scroll-mt-24 animate-fade-up [animation-delay:140ms]">
+                <div className="flex -space-x-2">
+                  {["pdf", "xlsx", "pptx", "jpg", "mp3", "mp4"].map((e) => (
+                    <span key={e} className="rounded-lg ring-2 ring-page bg-card">
+                      <FileBadge ext={e} size="sm" />
+                    </span>
+                  ))}
+                </div>
+                <span className="text-left text-sm text-fg-muted">Docs, sheets, slides, images, audio &amp; video</span>
+              </div>
+
+              <Link
+                href="/get-started"
+                className="mt-8 inline-flex items-center gap-2 h-12 px-7 rounded-xl text-base font-semibold text-navy bg-brand hover:bg-violet-400 shadow-[0_12px_40px] shadow-brand/40 transition-colors animate-fade-up [animation-delay:200ms]"
               >
-                <Icon className="w-4 h-4" />
-                {label}
-              </button>
-            )
-          })}
-        </nav>
+                Get Started for Free
+              </Link>
+              <p className="mt-4 text-sm text-fg-subtle">No sign-up required.</p>
+            </div>
 
-        {/* Card */}
-        <div
-          className={`relative mx-auto mt-5 animate-fade-up [animation-delay:120ms] transition-[max-width] duration-500 ${
-            tool === "favicon" || tool === "qr" ? "max-w-3xl" : "max-w-lg"
-          }`}
-        >
-          <div aria-hidden className="absolute -inset-px rounded-[28px] bg-gradient-to-b from-black/10 via-black/[0.03] to-transparent dark:from-tint/20 dark:via-tint/5" />
-          <div className="relative rounded-[28px] bg-panel backdrop-blur-2xl p-5 sm:p-7 shadow-2xl shadow-black/10 dark:shadow-black/40">
-            <div key={tool} className="animate-fade-up">
-              {tool === "convert" && <ConvertTool mode="convert" />}
-              {tool === "remove-bg" && <ConvertTool mode="remove-bg" />}
-              {tool === "optimize" && <ImageTool mode="optimize" />}
-              {tool === "resize" && <ImageTool mode="resize" />}
-              {tool === "zip" && <ZipTool />}
-              {tool === "unzip" && <UnzipTool />}
-              {tool === "favicon" && <FaviconTool />}
-              {tool === "qr" && <QrTool />}
+            {/* Format tiles along the bottom */}
+            <div aria-hidden className="absolute inset-x-0 bottom-6 flex justify-center gap-3 sm:gap-5">
+              {FORMATS.map((ext, i) => (
+                <span
+                  key={ext}
+                  style={{ ["--tilt" as string]: `${[-8, 6, -4, 7, -6, 5][i]}deg`, animationDelay: `${-i * 0.9}s` }}
+                  className={`grid place-items-center p-2 animate-float ${card} ${i % 2 ? "mt-6" : ""}`}
+                >
+                  <FileBadge ext={ext} size="md" />
+                </span>
+              ))}
             </div>
           </div>
-        </div>
+        </section>
 
-        {/* Trust row */}
-        <div className="mt-6 flex flex-wrap items-center justify-center gap-x-6 gap-y-2 text-xs text-fg-subtle animate-fade-up [animation-delay:200ms]">
-          <span className="inline-flex items-center gap-1.5">
-            <ShieldCheck className="w-3.5 h-3.5" /> Secure uploads
-          </span>
-          <span className="inline-flex items-center gap-1.5">
-            <Zap className="w-3.5 h-3.5" /> Fast cloud processing
-          </span>
-          <span className="inline-flex items-center gap-1.5">
-            <Check className="w-3.5 h-3.5" /> No account needed
-          </span>
-        </div>
+        {/* Tools */}
+        <section id="tools" className="mx-auto max-w-6xl px-4 sm:px-6 pt-24 scroll-mt-8">
+          <div className="mx-auto max-w-2xl text-center">
+            <p className="text-sm font-semibold text-violet-600 dark:text-brand">Tools</p>
+            <h2 className="mt-2 text-3xl sm:text-4xl font-semibold tracking-tight">Eight tools for everyday files</h2>
+            <p className="mt-3 text-fg-muted">Pick one and get going — no account, no install.</p>
+          </div>
+          <div className="mt-10 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            {TOOLS.map(({ id, icon: Icon, label, description }) => (
+              <Link
+                key={id}
+                href={`/get-started?tool=${id}`}
+                className="group rounded-2xl p-5 bg-card ring-1 ring-tint/10 hover:ring-violet-500/50 hover:-translate-y-0.5 hover:shadow-xl hover:shadow-navy/10 transition-all"
+              >
+                <span className="grid place-items-center w-10 h-10 rounded-xl bg-navy text-brand dark:bg-brand/15">
+                  <Icon className="w-5 h-5" />
+                </span>
+                <h3 className="mt-4 font-semibold">{label === "Remove BG" ? "Remove background" : label}</h3>
+                <p className="mt-1 text-sm text-fg-subtle">{description}</p>
+                <span className="mt-4 inline-flex items-center gap-1 text-sm font-medium text-violet-600 dark:text-brand">
+                  Open <ArrowRight className="w-3.5 h-3.5 transition-transform group-hover:translate-x-0.5" />
+                </span>
+              </Link>
+            ))}
+          </div>
+        </section>
 
-        {/* Tools overview */}
-        <section className="mx-auto mt-20 grid max-w-5xl grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 animate-fade-up [animation-delay:280ms]">
-          {TOOLS.map(({ id, icon: Icon, label, description }) => (
-            <button
-              key={id}
-              onClick={() => selectTool(id, true)}
-              className={`group text-left rounded-2xl p-5 ring-1 ring-inset transition-all ${
-                id === tool
-                  ? "bg-violet-500/[0.08] ring-violet-400/30"
-                  : "bg-tint/[0.03] ring-tint/[0.07] hover:bg-tint/[0.05] hover:ring-tint/15"
-              }`}
+        {/* How it works */}
+        <section id="how" className="mx-auto max-w-6xl px-4 sm:px-6 pt-24 scroll-mt-8">
+          <div className="mx-auto max-w-2xl text-center">
+            <p className="text-sm font-semibold text-violet-600 dark:text-brand">How it works</p>
+            <h2 className="mt-2 text-3xl sm:text-4xl font-semibold tracking-tight">Upload, pick, download</h2>
+          </div>
+          <ol className="mt-10 grid gap-4 md:grid-cols-3">
+            {STEPS.map(({ icon: Icon, title, text }, i) => (
+              <li key={title} className="rounded-2xl p-6 bg-card ring-1 ring-tint/10">
+                <div className="flex items-center gap-3">
+                  <span className="grid place-items-center w-10 h-10 rounded-xl bg-brand/15 text-violet-700 dark:text-brand">
+                    <Icon className="w-5 h-5" />
+                  </span>
+                  <span className="text-sm font-semibold text-fg-subtle">Step {i + 1}</span>
+                </div>
+                <h3 className="mt-4 text-lg font-semibold">{title}</h3>
+                <p className="mt-1.5 text-sm text-fg-muted">{text}</p>
+              </li>
+            ))}
+          </ol>
+        </section>
+
+        {/* CTA band */}
+        <section className="mx-auto max-w-6xl px-4 sm:px-6 py-24">
+          <div className="relative overflow-hidden rounded-[28px] bg-navy px-6 py-14 text-center dark:ring-1 dark:ring-tint/10">
+            <div aria-hidden className="absolute -right-20 -top-24 w-80 h-80 rounded-full bg-brand/25 blur-3xl" />
+            <h2 className="relative text-3xl sm:text-4xl font-semibold tracking-tight text-cream">Got a file to sort out?</h2>
+            <p className="relative mt-3 text-cream/70">Free, fast, and no sign-up.</p>
+            <Link
+              href="/get-started"
+              className="relative mt-8 inline-flex items-center gap-2 h-12 px-7 rounded-xl font-semibold text-navy bg-brand hover:bg-violet-400 transition-colors"
             >
-              <div className="grid place-items-center w-10 h-10 rounded-xl bg-gradient-to-br from-indigo-500/20 to-fuchsia-500/20 ring-1 ring-inset ring-tint/10 transition-transform group-hover:-translate-y-0.5">
-                <Icon className="w-5 h-5 text-violet-300" />
-              </div>
-              <h3 className="mt-4 text-sm font-semibold">{label === "Remove BG" ? "Remove background" : label}</h3>
-              <p className="mt-1 text-sm text-fg-subtle">{description}</p>
-            </button>
-          ))}
+              Get Started <ArrowRight className="w-4 h-4" />
+            </Link>
+          </div>
         </section>
       </main>
 
-      <footer className="relative z-10 bg-navy py-6 text-center text-xs text-cream/70 dark:bg-transparent dark:border-t dark:border-tint/5">
-        © {new Date().getFullYear()} Filer
-      </footer>
+      <footer className="border-t border-tint/10 py-6 text-center text-xs text-fg-subtle">© {new Date().getFullYear()} Filer</footer>
     </div>
   )
 }

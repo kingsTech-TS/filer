@@ -102,30 +102,25 @@ export default function Dropzone({
         disabled={disabled}
         onClick={() => inputRef.current?.click()}
         {...dragProps}
-        className={`group relative w-full overflow-hidden rounded-2xl border border-dashed px-6 py-10 text-center transition-all duration-300 disabled:opacity-50 ${
+        className={`group relative w-full overflow-hidden rounded-2xl border-2 border-dashed px-6 py-14 text-center transition-all duration-300 disabled:opacity-50 ${
           dragActive
-            ? "border-violet-400/70 bg-violet-500/10 scale-[1.01]"
-            : "border-tint/15 bg-tint/[0.02] hover:border-violet-400/40 hover:bg-tint/[0.04]"
+            ? "border-violet-500 bg-violet-500/15 scale-[1.01]"
+            : "border-violet-500/50 bg-violet-500/[0.07] hover:border-violet-500/80 hover:bg-violet-500/10"
         }`}
       >
         <div
-          aria-hidden
-          className="pointer-events-none absolute inset-0 opacity-0 group-hover:opacity-100 transition-opacity duration-500 bg-[radial-gradient(400px_circle_at_50%_0%,oklch(0.65_0.2_285/0.15),transparent_70%)]"
-        />
-        <div
-          className={`relative mx-auto mb-4 grid place-items-center w-14 h-14 rounded-2xl bg-gradient-to-br from-indigo-500/20 to-fuchsia-500/20 ring-1 ring-inset ring-tint/10 transition-transform duration-300 ${
+          className={`relative mx-auto mb-3 grid place-items-center w-12 h-12 transition-transform duration-300 ${
             dragActive ? "-translate-y-1 scale-110" : "group-hover:-translate-y-0.5"
           }`}
         >
-          <Icon className="w-6 h-6 text-violet-300" />
+          <Icon className="w-8 h-8 text-fg-2" strokeWidth={1.6} />
         </div>
         <p className="relative text-sm font-medium text-fg">
           {dragActive ? (
             "Drop it like it's hot"
           ) : (
             <>
-              {title ?? (multiple ? "Drop your files here, or " : "Drop your file here, or ")}
-              <span className="text-violet-300 underline-offset-4 group-hover:underline">browse</span>
+              {title ?? (multiple ? "Click or drag your files here" : "Click or drag your file here")}
             </>
           )}
         </p>

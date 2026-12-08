@@ -137,7 +137,7 @@ export default function UnzipTool() {
       {file ? (
         <SelectedFile file={file} onRemove={() => setFile(null)} />
       ) : (
-        <Dropzone accept={ARCHIVE_TYPES} onFiles={(f) => selectFile(f[0])} icon={PackageOpen} title="Drop a .zip or .rar here, or " />
+        <Dropzone accept={ARCHIVE_TYPES} onFiles={(f) => selectFile(f[0])} icon={PackageOpen} title="Click or drag a .zip or .rar here" />
       )}
 
       {validationError && <InlineError>{validationError}</InlineError>}

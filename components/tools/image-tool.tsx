@@ -326,7 +326,7 @@ export default function ImageTool({ mode }: { mode: Mode }) {
         <Dropzone
           accept={IMAGE_INPUTS}
           onFiles={(files) => selectFile(files[0])}
-          title="Drop an image here, or "
+          title="Click or drag an image here"
           icon={mode === "optimize" ? ImageDown : ImageUpscale}
         />
       )}

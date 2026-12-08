@@ -208,7 +208,7 @@ export default function ConvertTool({ mode }: { mode: "convert" | "remove-bg" })
         <Dropzone
           accept={inputFormats}
           onFiles={(files) => selectFile(files[0])}
-          title={mode === "remove-bg" ? "Drop a photo here, or " : undefined}
+          title={mode === "remove-bg" ? "Click or drag a photo here" : undefined}
         />
       )}
 

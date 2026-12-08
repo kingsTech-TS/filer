@@ -388,3 +388,26 @@
   .animate-twinkle, .animate-orbit, .animate-breathe { animation: none; }
   .animate-swap-out, .animate-swap-in { animation-duration: 6s; }
 }
+
+/* ---------- Landing page ---------- */
+.bg-dots {
+  background-image: radial-gradient(color-mix(in oklab, var(--filer-tint) 16%, transparent) 1px, transparent 1.4px);
+  background-size: 14px 14px;
+}
+@keyframes float-y {
+  0%, 100% { transform: translateY(0) rotate(var(--tilt, 0deg)); }
+  50% { transform: translateY(-8px) rotate(var(--tilt, 0deg)); }
+}
+.animate-float { animation: float-y 6s ease-in-out infinite; transform: rotate(var(--tilt, 0deg)); }
+@media (prefers-reduced-motion: reduce) {
+  .animate-float { animation: none; }
+}
+
+/* ---------- Scale ----------
+   Everything is sized in rem, so bumping the root size enlarges the whole UI on larger screens. */
+@media (min-width: 768px) {
+  html { font-size: 106.25%; }
+}
+@media (min-width: 1280px) {
+  html { font-size: 112.5%; }
+}

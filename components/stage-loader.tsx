@@ -30,9 +30,9 @@ function Ring({ value }: { value?: number }) {
     >
       <defs>
         <linearGradient id="ring-grad" x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0%" stopColor="#818cf8" />
-          <stop offset="55%" stopColor="#a78bfa" />
-          <stop offset="100%" stopColor="#e879f9" />
+          <stop offset="0%" stopColor="#3a4f8a" />
+          <stop offset="55%" stopColor="#ff7a1a" />
+          <stop offset="100%" stopColor="#ffa25c" />
         </linearGradient>
       </defs>
       <circle cx="64" cy="64" r={RING_R} fill="none" className="stroke-tint" strokeOpacity={0.07} strokeWidth={6} />

@@ -71,3 +71,17 @@ export const TOOLS: Tool[] = [
 ]
 
 export const TOOL_BY_ID = Object.fromEntries(TOOLS.map((t) => [t.id, t])) as Record<ToolId, Tool>
+
+export const isToolId = (v: unknown): v is ToolId => typeof v === "string" && v in TOOL_BY_ID
+
+/** Tools suggested next to each tool on the Get Started page. */
+export const RELATED_TOOLS: Record<ToolId, [ToolId, ToolId]> = {
+  convert: ["optimize", "zip"],
+  "remove-bg": ["resize", "favicon"],
+  optimize: ["resize", "convert"],
+  resize: ["optimize", "remove-bg"],
+  zip: ["unzip", "optimize"],
+  unzip: ["zip", "convert"],
+  favicon: ["remove-bg", "qr"],
+  qr: ["favicon", "convert"],
+}

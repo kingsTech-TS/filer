@@ -97,8 +97,8 @@ const DEFAULT_CONFIG: Config = {
   weight: 700,
   italic: false,
   fontSize: 60,
-  fontColor: "#ffffff",
-  textBg: "#7c3aed",
+  fontColor: "#ff7a1a",
+  textBg: "#1c2b5a",
   textShape: "rounded",
   emoji: "🚀",
   emojiSize: 80,
@@ -109,8 +109,8 @@ const DEFAULT_CONFIG: Config = {
   imageBg: "transparent",
   imageShape: "square",
   dark: false,
-  darkFontColor: "#1e1b4b",
-  darkBg: "#e9d5ff",
+  darkFontColor: "#1c2b5a",
+  darkBg: "#f7f2ea",
 }
 
 interface FaviconFile {
@@ -759,7 +759,7 @@ export default function FaviconTool() {
                       accept={options.font_file_formats}
                       onFiles={(f) => selectFontFile(f[0])}
                       icon={FileType}
-                      title="Drop your font here, or "
+                      title="Click or drag your font here"
                       hint={
                         <p className="text-xs text-fg-muted">
                           {options.font_file_formats.map((e) => `.${e}`).join(", ")} · up to {options.max_font_file_mb} MB
@@ -840,7 +840,7 @@ export default function FaviconTool() {
               {cfg.image ? (
                 <SelectedFile file={cfg.image} onRemove={() => set("image", null)} />
               ) : (
-                <Dropzone accept={options.image_formats} onFiles={(f) => selectImage(f[0])} title="Drop your logo here, or " />
+                <Dropzone accept={options.image_formats} onFiles={(f) => selectImage(f[0])} title="Click or drag your logo here" />
               )}
               <Field label="Fit">
                 <Segmented<Fit>
