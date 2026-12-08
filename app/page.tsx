@@ -199,7 +199,7 @@ export default function Home() {
                 <span
                   key={ext}
                   style={{ ["--tilt" as string]: `${[-8, 6, -4, 7, -6, 5][i]}deg`, animationDelay: `${-i * 0.9}s` }}
-                  className={`grid place-items-center p-2 animate-float ${card} ${i % 2 ? "mt-6" : ""}`}
+                  className={`${i >= 4 ? "hidden sm:grid" : "grid"} place-items-center p-2 animate-float ${card} ${i % 2 ? "mt-6" : ""}`}
                 >
                   <FileBadge ext={ext} size="md" />
                 </span>
@@ -221,16 +221,18 @@ export default function Home() {
               <Link
                 key={id}
                 href={`/get-started?tool=${id}`}
-                className="group rounded-2xl p-5 bg-cream ring-1 ring-tint/10 hover:ring-brand hover:-translate-y-0.5 hover:shadow-xl hover:shadow-black/20 transition-all dark:bg-card"
+                className="group flex items-start gap-4 sm:block rounded-2xl p-4 sm:p-5 bg-cream ring-1 ring-tint/10 hover:ring-brand hover:-translate-y-0.5 hover:shadow-xl hover:shadow-black/20 transition-all dark:bg-card"
               >
-                <span className="grid place-items-center w-10 h-10 rounded-xl bg-navy text-brand dark:bg-brand/15">
+                <span className="grid place-items-center w-10 h-10 shrink-0 rounded-xl bg-navy text-brand dark:bg-brand/15">
                   <Icon className="w-5 h-5" />
                 </span>
-                <h3 className="mt-4 font-semibold">{label === "Remove BG" ? "Remove background" : label}</h3>
+                <div className="min-w-0">
+                <h3 className="sm:mt-4 font-semibold">{label === "Remove BG" ? "Remove background" : label}</h3>
                 <p className="mt-1 text-sm text-fg-subtle">{description}</p>
-                <span className="mt-4 inline-flex items-center gap-1 text-sm font-medium text-violet-600 dark:text-brand">
+                <span className="mt-4 hidden sm:inline-flex items-center gap-1 text-sm font-medium text-violet-600 dark:text-brand">
                   Open <ArrowRight className="w-3.5 h-3.5 transition-transform group-hover:translate-x-0.5" />
                 </span>
+                </div>
               </Link>
             ))}
           </div>

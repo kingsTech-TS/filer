@@ -642,7 +642,7 @@ export default function QrTool() {
   return (
     <div className={`grid gap-6 ${makesQr ? "md:grid-cols-[minmax(0,1fr)_220px]" : ""}`}>
       {makesQr && (
-        <aside className="order-2 space-y-3">
+        <aside className="order-1 space-y-3 md:order-2">
           <div className="md:sticky md:top-6 space-y-3 max-w-[220px] mx-auto md:max-w-none">
             <span className="text-xs font-medium uppercase tracking-wider text-fg-subtle">Style preview</span>
             <StylePreview
@@ -664,7 +664,7 @@ export default function QrTool() {
         </aside>
       )}
 
-      <div className="order-1 space-y-5">
+      <div className="order-2 space-y-5 md:order-1">
         <Field label="Link" htmlFor="qr-url">
           <div className="relative">
             <Link2 className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-fg-subtle" />

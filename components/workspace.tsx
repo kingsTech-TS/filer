@@ -1,6 +1,6 @@
 "use client"
 
-import { useState } from "react"
+import { useEffect, useRef, useState } from "react"
 import Link from "next/link"
 import { ArrowLeft, ShieldCheck } from "lucide-react"
 import Logo from "@/components/logo"
@@ -68,6 +68,15 @@ export default function Workspace({ initialTool }: { initialTool: ToolId }) {
   const featured = tool === "remove-bg" ? "qr" : "remove-bg"
   const FeaturedIcon = TOOL_BY_ID[featured].icon
 
+  // On small screens the tool list is a sideways-scrolling row: keep the selected tool in view
+  const navRef = useRef<HTMLElement>(null)
+  useEffect(() => {
+    const nav = navRef.current
+    const active = nav?.querySelector<HTMLElement>('[aria-current="page"]')
+    if (!nav || !active || nav.scrollWidth <= nav.clientWidth) return
+    nav.scrollTo({ left: active.offsetLeft - (nav.clientWidth - active.offsetWidth) / 2, behavior: "smooth" })
+  }, [tool])
+
   const select = (id: ToolId) => {
     setTool(id)
     window.history.replaceState(null, "", `/get-started?tool=${id}`)
@@ -76,9 +85,9 @@ export default function Workspace({ initialTool }: { initialTool: ToolId }) {
 
   return (
     <div className="min-h-screen bg-navy p-2 sm:p-6 lg:p-10 dark:bg-[#0b1230]">
-      <div className="mx-auto grid max-w-[88rem] gap-4 rounded-[28px] bg-sunken p-3 sm:p-5 dark:bg-page lg:grid-cols-[14.5rem_minmax(0,1fr)] xl:grid-cols-[14.5rem_minmax(0,1fr)_18.75rem]">
+      <div className="mx-auto grid max-w-[88rem] gap-4 rounded-[28px] bg-sunken p-3 sm:p-5 dark:bg-page grid-cols-[minmax(0,1fr)] lg:grid-cols-[14.5rem_minmax(0,1fr)] xl:grid-cols-[14.5rem_minmax(0,1fr)_18.75rem]">
         {/* Left: brand, tools, info. Sticks while the middle column scrolls; scrolls itself if taller than the window */}
-        <aside className="flex flex-col gap-4 self-start lg:row-span-2 xl:row-span-1 lg:sticky lg:top-6 lg:max-h-[calc(100vh-3rem)] lg:overflow-y-auto lg:rounded-2xl [scrollbar-width:none] [&>*]:shrink-0">
+        <aside className="flex min-w-0 flex-col gap-4 self-start lg:row-span-2 xl:row-span-1 lg:sticky lg:top-6 lg:max-h-[calc(100vh-3rem)] lg:overflow-y-auto lg:rounded-2xl [scrollbar-width:none] [&>*]:shrink-0">
           <div className={`${side} flex flex-col p-4`}>
             <div className="flex items-center justify-between gap-2 px-2 pt-1">
               <Logo textClassName="text-cream" />
@@ -87,8 +96,9 @@ export default function Workspace({ initialTool }: { initialTool: ToolId }) {
               </Link>
             </div>
             <nav
+              ref={navRef}
               aria-label="Tools"
-              className="mt-6 flex gap-1 overflow-x-auto [scrollbar-width:none] lg:flex-col lg:overflow-visible"
+              className="relative mt-6 flex gap-1 overflow-x-auto pl-3 pr-7 lg:px-0 [scrollbar-width:none] [mask-image:linear-gradient(to_right,transparent,black_12px,black_calc(100%-28px),transparent)] lg:flex-col lg:overflow-visible lg:[mask-image:none]"
             >
               {TOOLS.map(({ id, label, icon: Icon }) => {
                 const active = id === tool
@@ -185,7 +195,7 @@ export default function Workspace({ initialTool }: { initialTool: ToolId }) {
         </main>
 
         {/* Right: spotlight + formats */}
-        <aside className="flex flex-col gap-4 self-start lg:col-start-2 xl:col-start-auto xl:sticky xl:top-6 xl:max-h-[calc(100vh-3rem)] xl:overflow-y-auto xl:rounded-2xl [scrollbar-width:none] [&>*]:shrink-0">
+        <aside className="flex min-w-0 flex-col gap-4 self-start md:grid md:grid-cols-2 md:items-start xl:flex lg:col-start-2 xl:col-start-auto xl:sticky xl:top-6 xl:max-h-[calc(100vh-3rem)] xl:overflow-y-auto xl:rounded-2xl [scrollbar-width:none] [&>*]:shrink-0">
           <div className="relative overflow-hidden rounded-2xl bg-navy p-5 text-cream ring-1 ring-white/5 dark:bg-card dark:ring-tint/10">
             <div aria-hidden className="absolute -right-16 -top-16 w-48 h-48 rounded-full bg-brand/30 blur-3xl" />
             <div aria-hidden className="absolute inset-0 bg-dots opacity-25 [--filer-tint:#f7f2ea]" />
