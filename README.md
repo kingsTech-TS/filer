@@ -37,7 +37,7 @@ optimize and resize images, zip and unzip files, generate favicons, and turn lin
 | **Optimize**          | Shrinks images (PNG, JPG, WEBP, GIF, BMP, TIFF) with a quality slider, optional max size (4K, 1920, 1280) and conversion to JPG, PNG or WebP. Removes camera and GPS data unless asked to keep it. Shows how much space was saved and a before/after slider. |
 | **Resize**            | Resizes or upscales images by scale (0.25×–4×) or to an exact width and height, with an aspect-ratio lock and crop, fit or stretch options. Enlarged images are sharpened (auto, low, medium or high) to stay crisp. Shows the output size before you start, and a before/after slider. |
 | **Zip**               | Bundles up to 50 files of any type into one `.zip` with a custom name.                           |
-| **Unzip**             | Lists every file inside a `.zip`, with its folder path, and downloads them one at a time.        |
+| **Unzip**             | Lists every file inside a `.zip` or `.rar`, with its folder path, and downloads them one at a time. |
 | **Favicon**           | Builds a full favicon pack (ICO, PNG sizes, Apple and Android icons, manifest and `<head>` HTML) from text, an emoji or an image. Text can use any Google Font or an uploaded font file (TTF, OTF, TTC, WOFF, WOFF2). Includes a live light/dark preview. |
 | **QR Code**           | Turns a link into a QR code (PNG and SVG) with custom colors, size, margin and error correction. Can shorten the link first with TinyURL, or just make a short link. |
 

@@ -52,7 +52,7 @@ export const TOOLS: Tool[] = [
     label: "Unzip",
     icon: PackageOpen,
     step: "Extract",
-    description: "Open a .zip and grab the files inside",
+    description: "Open a .zip or .rar and grab the files inside",
   },
   {
     id: "favicon",

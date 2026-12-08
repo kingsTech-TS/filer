@@ -4,76 +4,76 @@
 @custom-variant dark (&:is(.dark *));
 
 :root {
-  /* Light mode colors */
-  --background: oklch(0.98 0 0);
-  --foreground: oklch(0.12 0 0);
-  --card: oklch(1 0 0);
-  --card-foreground: oklch(0.12 0 0);
-  --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.12 0 0);
-  --primary: oklch(0.55 0.2 262);
-  --primary-foreground: oklch(1 0 0);
-  --secondary: oklch(0.92 0.06 250);
-  --secondary-foreground: oklch(0.3 0.1 250);
-  --muted: oklch(0.92 0 0);
-  --muted-foreground: oklch(0.5 0 0);
-  --accent: oklch(0.7 0.15 290);
-  --accent-foreground: oklch(1 0 0);
-  --destructive: oklch(0.65 0.23 25);
-  --destructive-foreground: oklch(1 0 0);
-  --border: oklch(0.9 0 0);
-  --input: oklch(0.95 0 0);
-  --ring: oklch(0.55 0.2 262);
-  --chart-1: oklch(0.55 0.2 262);
-  --chart-2: oklch(0.7 0.15 290);
-  --chart-3: oklch(0.6 0.18 180);
-  --chart-4: oklch(0.5 0.2 30);
-  --chart-5: oklch(0.75 0.15 140);
+  /* Light mode colors — cream 60% / navy 30% / orange 10% */
+  --background: #f7f2ea;
+  --foreground: #1c2b5a;
+  --card: #fffcf7;
+  --card-foreground: #1c2b5a;
+  --popover: #fffcf7;
+  --popover-foreground: #1c2b5a;
+  --primary: #ff7a1a;
+  --primary-foreground: #1c2b5a;
+  --secondary: #1c2b5a;
+  --secondary-foreground: #f7f2ea;
+  --muted: #ede5d8;
+  --muted-foreground: #4d5c88;
+  --accent: #ff7a1a;
+  --accent-foreground: #1c2b5a;
+  --destructive: oklch(0.58 0.22 25);
+  --destructive-foreground: #fff;
+  --border: #e3d9c8;
+  --input: #efe7da;
+  --ring: #ff7a1a;
+  --chart-1: #1c2b5a;
+  --chart-2: #ff7a1a;
+  --chart-3: #5a6fa8;
+  --chart-4: #ffa25c;
+  --chart-5: #8496c8;
   --radius: 0.625rem;
-  --sidebar: oklch(0.98 0 0);
-  --sidebar-foreground: oklch(0.12 0 0);
-  --sidebar-primary: oklch(0.55 0.2 262);
-  --sidebar-primary-foreground: oklch(1 0 0);
-  --sidebar-accent: oklch(0.92 0.06 250);
-  --sidebar-accent-foreground: oklch(0.3 0.1 250);
-  --sidebar-border: oklch(0.9 0 0);
-  --sidebar-ring: oklch(0.55 0.2 262);
+  --sidebar: #f7f2ea;
+  --sidebar-foreground: #1c2b5a;
+  --sidebar-primary: #1c2b5a;
+  --sidebar-primary-foreground: #f7f2ea;
+  --sidebar-accent: #ff7a1a;
+  --sidebar-accent-foreground: #1c2b5a;
+  --sidebar-border: #e3d9c8;
+  --sidebar-ring: #ff7a1a;
 }
 
 /* Dark mode - enhanced for file converter */
 .dark {
-  --background: oklch(0.08 0 0);
-  --foreground: oklch(0.95 0 0);
-  --card: oklch(0.13 0.02 250);
-  --card-foreground: oklch(0.95 0 0);
-  --popover: oklch(0.13 0.02 250);
-  --popover-foreground: oklch(0.95 0 0);
-  --primary: oklch(0.7 0.2 262);
-  --primary-foreground: oklch(0.08 0 0);
-  --secondary: oklch(0.2 0.04 250);
-  --secondary-foreground: oklch(0.9 0 0);
-  --muted: oklch(0.25 0 0);
-  --muted-foreground: oklch(0.65 0 0);
-  --accent: oklch(0.65 0.18 290);
-  --accent-foreground: oklch(0.08 0 0);
+  --background: #121c3d;
+  --foreground: #f7f2ea;
+  --card: #1c2b5a;
+  --card-foreground: #f7f2ea;
+  --popover: #1c2b5a;
+  --popover-foreground: #f7f2ea;
+  --primary: #ff7a1a;
+  --primary-foreground: #1c2b5a;
+  --secondary: #24366e;
+  --secondary-foreground: #f7f2ea;
+  --muted: #24366e;
+  --muted-foreground: #aab0c6;
+  --accent: #ff7a1a;
+  --accent-foreground: #1c2b5a;
   --destructive: oklch(0.6 0.23 25);
-  --destructive-foreground: oklch(0.98 0 0);
-  --border: oklch(0.2 0.02 250);
-  --input: oklch(0.15 0.02 250);
-  --ring: oklch(0.7 0.2 262);
-  --chart-1: oklch(0.7 0.2 262);
-  --chart-2: oklch(0.65 0.18 290);
-  --chart-3: oklch(0.7 0.15 180);
-  --chart-4: oklch(0.65 0.2 30);
-  --chart-5: oklch(0.7 0.15 140);
-  --sidebar: oklch(0.1 0 0);
-  --sidebar-foreground: oklch(0.95 0 0);
-  --sidebar-primary: oklch(0.7 0.2 262);
-  --sidebar-primary-foreground: oklch(0.08 0 0);
-  --sidebar-accent: oklch(0.2 0.04 250);
-  --sidebar-accent-foreground: oklch(0.9 0 0);
-  --sidebar-border: oklch(0.2 0.02 250);
-  --sidebar-ring: oklch(0.7 0.2 262);
+  --destructive-foreground: #fff;
+  --border: #2a3c72;
+  --input: #1c2b5a;
+  --ring: #ff7a1a;
+  --chart-1: #f7f2ea;
+  --chart-2: #ff7a1a;
+  --chart-3: #8496c8;
+  --chart-4: #ffa25c;
+  --chart-5: #5a6fa8;
+  --sidebar: #121c3d;
+  --sidebar-foreground: #f7f2ea;
+  --sidebar-primary: #ff7a1a;
+  --sidebar-primary-foreground: #1c2b5a;
+  --sidebar-accent: #24366e;
+  --sidebar-accent-foreground: #f7f2ea;
+  --sidebar-border: #2a3c72;
+  --sidebar-ring: #ff7a1a;
 }
 
 @theme inline {
@@ -125,34 +125,34 @@
 */
 :root {
   color-scheme: light;
-  --filer-page: oklch(0.985 0.004 270);
-  --filer-panel: oklch(1 0 0 / 0.78);
-  --filer-sunken: oklch(96.7% 0.001 286.375);
-  --filer-fg: oklch(21% 0.006 285.885);
-  --filer-fg-2: oklch(27.4% 0.006 286.033);
-  --filer-fg-3: oklch(37% 0.013 285.805);
-  --filer-fg-muted: oklch(44.2% 0.017 285.786);
-  --filer-fg-subtle: oklch(55.2% 0.016 285.938);
-  --filer-fg-faint: oklch(70.5% 0.015 286.067);
-  --filer-tint: oklch(14.1% 0.005 285.823);
-  --filer-checker-a: oklch(0.96 0 0);
-  --filer-checker-b: oklch(0.9 0 0);
+  --filer-page: #f7f2ea;
+  --filer-panel: rgb(255 252 247 / 0.82);
+  --filer-sunken: #efe7da;
+  --filer-fg: #1c2b5a;
+  --filer-fg-2: #24346a;
+  --filer-fg-3: #34457a;
+  --filer-fg-muted: #4d5c88;
+  --filer-fg-subtle: #6b7699;
+  --filer-fg-faint: #9aa1b8;
+  --filer-tint: #1c2b5a;
+  --filer-checker-a: #f7f2ea;
+  --filer-checker-b: #e8dfd0;
 }
 
 .dark {
   color-scheme: dark;
-  --filer-page: oklch(0.11 0.015 270);
-  --filer-panel: oklch(14.1% 0.005 285.823 / 0.6);
-  --filer-sunken: oklch(21% 0.006 285.885);
-  --filer-fg: oklch(96.7% 0.001 286.375);
-  --filer-fg-2: oklch(92% 0.004 286.32);
-  --filer-fg-3: oklch(87.1% 0.006 286.286);
-  --filer-fg-muted: oklch(70.5% 0.015 286.067);
-  --filer-fg-subtle: oklch(55.2% 0.016 285.938);
-  --filer-fg-faint: oklch(44.2% 0.017 285.786);
-  --filer-tint: oklch(1 0 0);
-  --filer-checker-a: oklch(0.22 0 0);
-  --filer-checker-b: oklch(0.28 0 0);
+  --filer-page: #121c3d;
+  --filer-panel: rgb(28 43 90 / 0.65);
+  --filer-sunken: #1c2b5a;
+  --filer-fg: #f7f2ea;
+  --filer-fg-2: #ece5d8;
+  --filer-fg-3: #ddd4c4;
+  --filer-fg-muted: #b9bccb;
+  --filer-fg-subtle: #8f98b6;
+  --filer-fg-faint: #6a7699;
+  --filer-tint: #f7f2ea;
+  --filer-checker-a: #1c2b5a;
+  --filer-checker-b: #24366e;
 }
 
 @theme inline {
@@ -168,21 +168,74 @@
   --color-tint: var(--filer-tint);
 }
 
+/* ---------- Brand palette ----------
+   cream #f7f2ea (60%, surfaces) · navy #1c2b5a (30%, text & structure) · orange #ff7a1a (10%, accent).
+   The accent hues the components use are remapped: indigo → navy, violet/fuchsia/purple → orange. */
+@theme {
+  --color-cream: #f7f2ea;
+  --color-navy: #1c2b5a;
+  --color-brand: #ff7a1a;
+  --color-indigo-50: #eef1f8;
+  --color-indigo-100: #d5dcef;
+  --color-indigo-200: #aebbdf;
+  --color-indigo-300: #8496c8;
+  --color-indigo-400: #5a6fa8;
+  --color-indigo-500: #3a4f8a;
+  --color-indigo-600: #2a3c72;
+  --color-indigo-700: #1c2b5a;
+  --color-indigo-800: #15214a;
+  --color-indigo-900: #0f1838;
+  --color-indigo-950: #0a1026;
+  --color-violet-50: #fff4eb;
+  --color-violet-100: #ffe4cc;
+  --color-violet-200: #ffc799;
+  --color-violet-300: #ffa25c;
+  --color-violet-400: #ff8a33;
+  --color-violet-500: #ff7a1a;
+  --color-violet-600: #e8650a;
+  --color-violet-700: #c2510a;
+  --color-violet-800: #9a3f0c;
+  --color-violet-900: #7a340e;
+  --color-violet-950: #451905;
+  --color-fuchsia-50: #fff4eb;
+  --color-fuchsia-100: #ffe4cc;
+  --color-fuchsia-200: #ffc799;
+  --color-fuchsia-300: #ffa25c;
+  --color-fuchsia-400: #ff8a33;
+  --color-fuchsia-500: #ff7a1a;
+  --color-fuchsia-600: #e8650a;
+  --color-fuchsia-700: #c2510a;
+  --color-fuchsia-800: #9a3f0c;
+  --color-fuchsia-900: #7a340e;
+  --color-fuchsia-950: #451905;
+  --color-purple-50: #fff4eb;
+  --color-purple-100: #ffe4cc;
+  --color-purple-200: #ffc799;
+  --color-purple-300: #ffa25c;
+  --color-purple-400: #ff8a33;
+  --color-purple-500: #ff7a1a;
+  --color-purple-600: #e8650a;
+  --color-purple-700: #c2510a;
+  --color-purple-800: #9a3f0c;
+  --color-purple-900: #7a340e;
+  --color-purple-950: #451905;
+}
+
 /* Pale accent shades (100–300) are used for colored text and icons on the dark UI.
    In light mode they'd be unreadable, so they're swapped for deep shades (700–800). */
 :root:not(.dark) {
-  --color-violet-100: oklch(43.2% 0.232 292.759);
-  --color-violet-200: oklch(49.1% 0.27 292.581);
-  --color-violet-300: oklch(49.1% 0.27 292.581);
-  --color-indigo-100: oklch(39.8% 0.195 277.366);
-  --color-indigo-200: oklch(45.7% 0.24 277.023);
-  --color-indigo-300: oklch(45.7% 0.24 277.023);
-  --color-fuchsia-100: oklch(45.2% 0.211 324.591);
-  --color-fuchsia-200: oklch(51.8% 0.253 323.949);
-  --color-fuchsia-300: oklch(51.8% 0.253 323.949);
-  --color-purple-100: oklch(43.8% 0.218 303.724);
-  --color-purple-200: oklch(49.6% 0.265 301.924);
-  --color-purple-300: oklch(49.6% 0.265 301.924);
+  --color-violet-100: #9a3f0c;
+  --color-violet-200: #b04809;
+  --color-violet-300: #b04809;
+  --color-fuchsia-100: #9a3f0c;
+  --color-fuchsia-200: #b04809;
+  --color-fuchsia-300: #b04809;
+  --color-purple-100: #9a3f0c;
+  --color-purple-200: #b04809;
+  --color-purple-300: #b04809;
+  --color-indigo-100: #15214a;
+  --color-indigo-200: #1c2b5a;
+  --color-indigo-300: #2a3c72;
   --color-emerald-100: oklch(43.2% 0.095 166.913);
   --color-emerald-200: oklch(50.8% 0.118 165.612);
   --color-emerald-300: oklch(50.8% 0.118 165.612);

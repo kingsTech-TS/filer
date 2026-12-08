@@ -32,8 +32,8 @@ export default function Home() {
       {/* Nav */}
       <header className="relative z-10 mx-auto flex max-w-6xl items-center justify-between px-4 sm:px-6 py-5">
         <div className="flex items-center gap-2.5">
-          <div className="grid place-items-center w-9 h-9 rounded-xl bg-gradient-to-br from-indigo-500 to-fuchsia-500 shadow-lg shadow-violet-500/30">
-            <svg viewBox="0 0 24 24" className="w-5 h-5 text-white" fill="none" stroke="currentColor" strokeWidth={2.2} strokeLinecap="round" strokeLinejoin="round">
+          <div className="grid place-items-center w-9 h-9 rounded-xl bg-navy ring-1 ring-inset ring-tint/10 shadow-lg shadow-navy/30">
+            <svg viewBox="0 0 24 24" className="w-5 h-5 text-brand" fill="none" stroke="currentColor" strokeWidth={2.2} strokeLinecap="round" strokeLinejoin="round">
               <path d="M7 3h7l5 5v11a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z" />
               <path d="M9 13h6M13 10l3 3-3 3" />
             </svg>
@@ -58,7 +58,7 @@ export default function Home() {
           <h1 className="text-4xl sm:text-6xl font-semibold tracking-tight leading-[1.05]">
             Every file tool.
             <br />
-            <span className="bg-gradient-to-r from-indigo-300 via-violet-300 to-fuchsia-300 bg-clip-text text-transparent">
+            <span className="text-violet-600 dark:text-brand">
               One place.
             </span>
           </h1>
@@ -83,7 +83,7 @@ export default function Home() {
                 aria-current={active ? "page" : undefined}
                 className={`relative shrink-0 inline-flex items-center gap-2 h-10 px-4 rounded-xl text-sm font-medium transition-all duration-300 ${
                   active
-                    ? "text-white bg-gradient-to-r from-indigo-500 to-violet-500 shadow-lg shadow-violet-500/30"
+                    ? "text-cream bg-navy shadow-lg shadow-navy/30 dark:bg-brand dark:text-navy dark:shadow-brand/30"
                     : "text-fg-muted hover:text-fg hover:bg-tint/5"
                 }`}
               >
@@ -150,7 +150,7 @@ export default function Home() {
         </section>
       </main>
 
-      <footer className="relative z-10 border-t border-tint/5 py-6 text-center text-xs text-fg-faint">
+      <footer className="relative z-10 bg-navy py-6 text-center text-xs text-cream/70 dark:bg-transparent dark:border-t dark:border-tint/5">
         © {new Date().getFullYear()} Filer
       </footer>
     </div>

@@ -12,6 +12,8 @@ import { useTask } from "@/hooks/use-task"
 import { postForm } from "@/lib/api"
 import { formatSize, getExtension, validateFile } from "@/lib/files"
 
+const ARCHIVE_TYPES = ["zip", "rar"]
+
 interface ExtractedFile {
   index: number
   path: string
@@ -37,7 +39,7 @@ export default function UnzipTool() {
   const [filter, setFilter] = useState("")
 
   const selectFile = (f: File) => {
-    const err = validateFile(f, ["zip"])
+    const err = validateFile(f, ARCHIVE_TYPES)
     setValidationError(err)
     if (!err) setFile(f)
   }
@@ -47,7 +49,7 @@ export default function UnzipTool() {
     task.run(async (ctx) => {
       const body = new FormData()
       body.append("file", file)
-      const data = await postForm<{ job_id: string; files: ExtractedFile[] }>("/unzip", body, ctx, "Couldn't open that zip")
+      const data = await postForm<{ job_id: string; files: ExtractedFile[] }>("/unzip", body, ctx, "Couldn't open that archive")
       return { jobId: data.job_id, files: data.files }
     })
   }
@@ -75,7 +77,7 @@ export default function UnzipTool() {
         progress={task.progress}
         error={task.error}
         onRetry={task.reset}
-        title={{ uploading: "Uploading your zip", finished: `${files.length} file${files.length === 1 ? "" : "s"} extracted` }}
+        title={{ uploading: "Uploading your archive", finished: `${files.length} file${files.length === 1 ? "" : "s"} extracted` }}
         summary={file && task.status !== "finished" && <SelectedFile file={file} />}
       >
         <div className="space-y-4">
@@ -123,7 +125,7 @@ export default function UnzipTool() {
           </ul>
 
           <SecondaryButton onClick={startOver} icon={RotateCcw}>
-            Unzip another file
+            Extract another archive
           </SecondaryButton>
         </div>
       </TaskView>
@@ -135,7 +137,7 @@ export default function UnzipTool() {
       {file ? (
         <SelectedFile file={file} onRemove={() => setFile(null)} />
       ) : (
-        <Dropzone accept={["zip"]} onFiles={(f) => selectFile(f[0])} icon={PackageOpen} title="Drop a .zip here, or " />
+        <Dropzone accept={ARCHIVE_TYPES} onFiles={(f) => selectFile(f[0])} icon={PackageOpen} title="Drop a .zip or .rar here, or " />
       )}
 
       {validationError && <InlineError>{validationError}</InlineError>}

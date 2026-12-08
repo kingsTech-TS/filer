@@ -260,7 +260,7 @@ export function PrimaryButton({
   return (
     <button
       {...props}
-      className="group animate-fade-up relative w-full inline-flex items-center justify-center gap-2 h-12 rounded-xl font-semibold text-white bg-gradient-to-r from-indigo-500 via-violet-500 to-fuchsia-500 bg-[length:200%_100%] bg-left hover:bg-right shadow-lg shadow-violet-500/25 hover:shadow-violet-500/40 active:scale-[0.99] disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:bg-left transition-all duration-500"
+      className="group animate-fade-up relative w-full inline-flex items-center justify-center gap-2 h-12 rounded-xl font-semibold text-navy bg-brand hover:bg-violet-400 shadow-lg shadow-brand/25 hover:shadow-brand/40 active:scale-[0.99] disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:bg-brand transition-all duration-300"
     >
       {Icon && <Icon className="w-4 h-4" />}
       {children}
