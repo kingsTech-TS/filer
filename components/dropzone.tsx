@@ -104,8 +104,8 @@ export default function Dropzone({
         {...dragProps}
         className={`group relative w-full overflow-hidden rounded-2xl border-2 border-dashed px-6 py-14 text-center transition-all duration-300 disabled:opacity-50 ${
           dragActive
-            ? "border-violet-500 bg-violet-500/15 scale-[1.01]"
-            : "border-violet-500/50 bg-violet-500/[0.07] hover:border-violet-500/80 hover:bg-violet-500/10"
+            ? "border-brand bg-sunken scale-[1.01]"
+            : "border-tint/25 bg-sunken/60 hover:border-brand hover:bg-sunken"
         }`}
       >
         <div
@@ -113,7 +113,7 @@ export default function Dropzone({
             dragActive ? "-translate-y-1 scale-110" : "group-hover:-translate-y-0.5"
           }`}
         >
-          <Icon className="w-8 h-8 text-fg-2" strokeWidth={1.6} />
+          <Icon className="w-8 h-8 text-violet-600 dark:text-brand" strokeWidth={1.8} />
         </div>
         <p className="relative text-sm font-medium text-fg">
           {dragActive ? (

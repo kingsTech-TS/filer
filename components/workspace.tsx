@@ -15,7 +15,8 @@ import ImageTool from "@/components/tools/image-tool"
 import { RELATED_TOOLS, TOOLS, TOOL_BY_ID, type ToolId } from "@/lib/tools"
 import { MAX_FILE_SIZE_MB, MAX_ZIP_FILES } from "@/lib/api"
 
-const panel = "rounded-2xl bg-white ring-1 ring-tint/[0.06] dark:bg-card dark:ring-tint/10"
+const panel = "rounded-2xl bg-cream ring-1 ring-tint/[0.08] dark:bg-card dark:ring-tint/10"
+const side = "rounded-2xl bg-navy text-cream ring-1 ring-white/5 dark:bg-card dark:ring-tint/10"
 
 /** What the Convert tool accepts, grouped for the side list. Mirrors CONVERT_INPUTS in convert-tool.tsx. */
 const FORMAT_GROUPS = [
@@ -75,13 +76,13 @@ export default function Workspace({ initialTool }: { initialTool: ToolId }) {
 
   return (
     <div className="min-h-screen bg-navy p-2 sm:p-6 lg:p-10 dark:bg-[#0b1230]">
-      <div className="mx-auto grid max-w-[88rem] gap-4 rounded-[28px] bg-page p-3 sm:p-5 lg:grid-cols-[14.5rem_minmax(0,1fr)] xl:grid-cols-[14.5rem_minmax(0,1fr)_18.75rem]">
+      <div className="mx-auto grid max-w-[88rem] gap-4 rounded-[28px] bg-sunken p-3 sm:p-5 dark:bg-page lg:grid-cols-[14.5rem_minmax(0,1fr)] xl:grid-cols-[14.5rem_minmax(0,1fr)_18.75rem]">
         {/* Left: brand, tools, info */}
         <aside className="flex flex-col gap-4 lg:row-span-2 xl:row-span-1">
-          <div className={`${panel} flex flex-col p-4 lg:flex-1`}>
+          <div className={`${side} flex flex-col p-4 lg:flex-1`}>
             <div className="flex items-center justify-between gap-2 px-2 pt-1">
-              <Logo />
-              <Link href="/" className="lg:hidden inline-flex items-center gap-1.5 text-sm text-fg-muted hover:text-fg">
+              <Logo textClassName="text-cream" />
+              <Link href="/" className="lg:hidden inline-flex items-center gap-1.5 text-sm text-cream/70 hover:text-cream">
                 <ArrowLeft className="w-4 h-4" /> Home
               </Link>
             </div>
@@ -99,8 +100,8 @@ export default function Workspace({ initialTool }: { initialTool: ToolId }) {
                     aria-current={active ? "page" : undefined}
                     className={`shrink-0 inline-flex items-center gap-3 h-11 px-3 rounded-xl text-sm transition-colors ${
                       active
-                        ? "bg-violet-500/10 font-semibold text-violet-700 dark:bg-brand/15 dark:text-brand"
-                        : "font-medium text-fg-3 hover:bg-tint/[0.04] hover:text-fg"
+                        ? "bg-brand font-semibold text-navy"
+                        : "font-medium text-cream/75 hover:bg-white/[0.06] hover:text-cream"
                     }`}
                   >
                     <Icon className="w-[18px] h-[18px]" strokeWidth={active ? 2.2 : 1.8} />
@@ -111,26 +112,26 @@ export default function Workspace({ initialTool }: { initialTool: ToolId }) {
             </nav>
             <Link
               href="/"
-              className="mt-auto hidden lg:inline-flex items-center gap-3 h-11 px-3 pt-6 rounded-xl text-sm font-medium text-fg-3 hover:text-fg"
+              className="mt-auto hidden lg:inline-flex items-center gap-3 h-11 px-3 pt-6 rounded-xl text-sm font-medium text-cream/75 hover:text-cream"
             >
               <ArrowLeft className="w-[18px] h-[18px]" strokeWidth={1.8} /> Back to home
             </Link>
           </div>
 
-          <div className={`${panel} hidden lg:flex flex-col items-center p-5 text-center`}>
-            <span className="grid place-items-center w-14 h-14 rounded-full bg-violet-500/10 ring-4 ring-violet-500/10">
-              <ShieldCheck className="w-6 h-6 text-violet-700 dark:text-brand" />
+          <div className={`${side} hidden lg:flex flex-col items-center p-5 text-center`}>
+            <span className="grid place-items-center w-14 h-14 rounded-full bg-brand/15 ring-4 ring-brand/10">
+              <ShieldCheck className="w-6 h-6 text-brand" />
             </span>
             <p className="mt-3 font-semibold">Free · No sign-up</p>
-            <p className="mt-0.5 text-xs text-fg-subtle">No account needed</p>
-            <p className="mt-3 text-sm text-fg-2">
+            <p className="mt-0.5 text-xs text-cream/60">No account needed</p>
+            <p className="mt-3 text-sm text-cream/85">
               {MAX_FILE_SIZE_MB} MB per file
               <br />
               {MAX_ZIP_FILES} files per zip
             </p>
             <Link
               href="/#how"
-              className="mt-4 flex w-full items-center justify-center h-10 rounded-xl text-sm font-semibold bg-navy text-cream hover:bg-indigo-600 dark:bg-tint/10 dark:hover:bg-tint/15 transition-colors"
+              className="mt-4 flex w-full items-center justify-center h-10 rounded-xl text-sm font-semibold bg-cream text-navy hover:bg-white transition-colors"
             >
               How it works
             </Link>
@@ -167,9 +168,9 @@ export default function Workspace({ initialTool }: { initialTool: ToolId }) {
                     key={id}
                     type="button"
                     onClick={() => select(id)}
-                    className="group flex items-start gap-3 rounded-xl p-4 text-left ring-1 ring-inset ring-tint/10 hover:ring-violet-500/50 transition-all"
+                    className="group flex items-start gap-3 rounded-xl p-4 text-left ring-1 ring-inset ring-tint/10 hover:ring-brand transition-all"
                   >
-                    <span className="grid place-items-center w-10 h-10 shrink-0 rounded-xl bg-violet-500/10 text-violet-700 dark:text-brand">
+                    <span className="grid place-items-center w-10 h-10 shrink-0 rounded-xl bg-navy text-brand dark:bg-brand/15">
                       <Icon className="w-5 h-5" />
                     </span>
                     <span className="min-w-0">
@@ -185,23 +186,24 @@ export default function Workspace({ initialTool }: { initialTool: ToolId }) {
 
         {/* Right: spotlight + formats */}
         <aside className="flex flex-col gap-4 lg:col-start-2 xl:col-start-auto">
-          <div className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-violet-400 via-indigo-500 to-navy p-5 text-white">
-            <div aria-hidden className="absolute inset-0 bg-dots opacity-30 [--filer-tint:#ffffff]" />
+          <div className="relative overflow-hidden rounded-2xl bg-navy p-5 text-cream ring-1 ring-white/5 dark:bg-card dark:ring-tint/10">
+            <div aria-hidden className="absolute -right-16 -top-16 w-48 h-48 rounded-full bg-brand/30 blur-3xl" />
+            <div aria-hidden className="absolute inset-0 bg-dots opacity-25 [--filer-tint:#f7f2ea]" />
             <div className="relative">
-              <span className="inline-flex rounded-full bg-white px-2.5 py-1 text-[11px] font-semibold text-navy">Try this</span>
+              <span className="inline-flex rounded-full bg-cream px-2.5 py-1 text-[11px] font-semibold text-navy">Try this</span>
               <div className="mt-14 flex items-center gap-2">
-                <FeaturedIcon className="w-5 h-5" />
+                <FeaturedIcon className="w-5 h-5 text-brand" />
                 <h2 className="text-lg font-semibold">{FEATURE[featured].title}</h2>
               </div>
               {FEATURE[featured].lines.map((l) => (
-                <p key={l} className="mt-1.5 text-sm text-white/80">
+                <p key={l} className="mt-1.5 text-sm text-cream/75">
                   {l}
                 </p>
               ))}
               <button
                 type="button"
                 onClick={() => select(featured)}
-                className="mt-5 flex w-full items-center justify-center h-10 rounded-xl bg-white text-sm font-semibold text-navy hover:bg-cream transition-colors"
+                className="mt-5 flex w-full items-center justify-center h-10 rounded-xl bg-brand text-sm font-semibold text-navy hover:bg-violet-400 transition-colors"
               >
                 Try now
               </button>

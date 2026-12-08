@@ -209,18 +209,19 @@ export default function Home() {
         </section>
 
         {/* Tools */}
-        <section id="tools" className="mx-auto max-w-6xl px-4 sm:px-6 pt-24 scroll-mt-8">
+        <section id="tools" className="mt-24 bg-navy py-20 scroll-mt-0 dark:bg-transparent dark:py-0">
+          <div className="mx-auto max-w-6xl px-4 sm:px-6">
           <div className="mx-auto max-w-2xl text-center">
-            <p className="text-sm font-semibold text-violet-600 dark:text-brand">Tools</p>
-            <h2 className="mt-2 text-3xl sm:text-4xl font-semibold tracking-tight">Eight tools for everyday files</h2>
-            <p className="mt-3 text-fg-muted">Pick one and get going — no account, no install.</p>
+            <p className="text-sm font-semibold text-brand">Tools</p>
+            <h2 className="mt-2 text-3xl sm:text-4xl font-semibold tracking-tight text-cream">Eight tools for everyday files</h2>
+            <p className="mt-3 text-cream/70 dark:text-fg-muted">Pick one and get going — no account, no install.</p>
           </div>
           <div className="mt-10 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
             {TOOLS.map(({ id, icon: Icon, label, description }) => (
               <Link
                 key={id}
                 href={`/get-started?tool=${id}`}
-                className="group rounded-2xl p-5 bg-card ring-1 ring-tint/10 hover:ring-violet-500/50 hover:-translate-y-0.5 hover:shadow-xl hover:shadow-navy/10 transition-all"
+                className="group rounded-2xl p-5 bg-cream ring-1 ring-tint/10 hover:ring-brand hover:-translate-y-0.5 hover:shadow-xl hover:shadow-black/20 transition-all dark:bg-card"
               >
                 <span className="grid place-items-center w-10 h-10 rounded-xl bg-navy text-brand dark:bg-brand/15">
                   <Icon className="w-5 h-5" />
@@ -232,6 +233,7 @@ export default function Home() {
                 </span>
               </Link>
             ))}
+          </div>
           </div>
         </section>
 
@@ -273,7 +275,7 @@ export default function Home() {
         </section>
       </main>
 
-      <footer className="border-t border-tint/10 py-6 text-center text-xs text-fg-subtle">© {new Date().getFullYear()} Filer</footer>
+      <footer className="bg-navy py-6 text-center text-xs text-cream/60 dark:bg-transparent dark:border-t dark:border-tint/10">© {new Date().getFullYear()} Filer</footer>
     </div>
   )
 }

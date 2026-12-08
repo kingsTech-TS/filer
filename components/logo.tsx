@@ -12,11 +12,11 @@ export function LogoMark({ className = "w-9 h-9 rounded-xl", iconClassName = "w-
   )
 }
 
-export default function Logo({ href = "/" }: { href?: string }) {
+export default function Logo({ href = "/", textClassName = "text-fg" }: { href?: string; textClassName?: string }) {
   return (
     <Link href={href} className="inline-flex items-center gap-2.5 rounded-xl focus-visible:outline-2 focus-visible:outline-offset-4">
       <LogoMark />
-      <span className="text-lg font-semibold tracking-tight text-fg">Filer</span>
+      <span className={`text-lg font-semibold tracking-tight ${textClassName}`}>Filer</span>
     </Link>
   )
 }
