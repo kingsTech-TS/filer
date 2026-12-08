@@ -1,10 +1,11 @@
 "use client"
 
 import { useEffect, useMemo, useState } from "react"
-import { ExternalLink, Link2, Pencil, QrCode, RotateCcw, Scissors, TriangleAlert } from "lucide-react"
+import { ExternalLink, Link2, Pencil, QrCode, RotateCcw, Scissors, TriangleAlert, X } from "lucide-react"
 import TaskView from "@/components/task-view"
 import DownloadButton, { DownloadIconButton } from "@/components/download-button"
 import FileBadge from "@/components/file-badge"
+import Dropzone from "@/components/dropzone"
 import {
   ColorField,
   CopyButton,
@@ -23,8 +24,9 @@ import { formatSize, getExtension } from "@/lib/files"
 // ---------------- Types & defaults ----------------
 type Mode = "qr" | "qr-short" | "short"
 type Level = "L" | "M" | "Q" | "H"
-type ModuleStyle = "square" | "rounded" | "dots"
-type EyeStyle = "square" | "rounded" | "circle"
+type ModuleStyle = "square" | "rounded" | "dots" | "classy" | "diamond" | "pixels" | "vertical" | "horizontal"
+type EyeStyle = "square" | "rounded" | "circle" | "leaf"
+type LogoSize = "small" | "medium" | "large"
 type BgShape = "square" | "rounded" | "circle"
 
 interface Options {
@@ -34,6 +36,9 @@ interface Options {
   module_styles: ModuleStyle[]
   eye_styles: EyeStyle[]
   background_shapes: BgShape[]
+  logo_sizes: LogoSize[]
+  logo_formats: string[]
+  max_logo_mb: number
   max_url_length: number
 }
 
@@ -42,9 +47,12 @@ const DEFAULT_OPTIONS: Options = {
   size_range: [128, 2048],
   margin_range: [0, 10],
   error_correction: ["L", "M", "Q", "H"],
-  module_styles: ["square", "rounded", "dots"],
-  eye_styles: ["square", "rounded", "circle"],
+  module_styles: ["square", "rounded", "dots", "classy", "diamond", "pixels", "vertical", "horizontal"],
+  eye_styles: ["square", "rounded", "circle", "leaf"],
   background_shapes: ["square", "rounded", "circle"],
+  logo_sizes: ["small", "medium", "large"],
+  logo_formats: ["bmp", "gif", "jpeg", "jpg", "png", "webp"],
+  max_logo_mb: 5,
   max_url_length: 2048,
 }
 
@@ -83,6 +91,7 @@ interface Config {
   moduleStyle: ModuleStyle
   eyeStyle: EyeStyle
   bgShape: BgShape
+  logoSize: LogoSize
 }
 
 const DEFAULT_CONFIG: Config = {
@@ -96,6 +105,7 @@ const DEFAULT_CONFIG: Config = {
   moduleStyle: "square",
   eyeStyle: "square",
   bgShape: "square",
+  logoSize: "medium",
 }
 
 interface QrFile {
@@ -135,9 +145,21 @@ function checkUrl(raw: string, maxLength: number): string | null {
 }
 
 // ---------------- Shapes (mirror filer-api's qr_service) ----------------
-const MODULE_LABEL: Record<ModuleStyle, string> = { square: "Square", rounded: "Rounded", dots: "Dots" }
-const EYE_LABEL: Record<EyeStyle, string> = { square: "Square", rounded: "Rounded", circle: "Circle" }
+const MODULE_LABEL: Record<ModuleStyle, string> = {
+  square: "Square",
+  rounded: "Rounded",
+  dots: "Dots",
+  classy: "Classy",
+  diamond: "Diamond",
+  pixels: "Pixels",
+  vertical: "Vertical",
+  horizontal: "Horizontal",
+}
+const EYE_LABEL: Record<EyeStyle, string> = { square: "Square", rounded: "Rounded", circle: "Circle", leaf: "Leaf" }
 const BG_LABEL: Record<BgShape, string> = { square: "Square", rounded: "Rounded", circle: "Circle" }
+const LOGO_LABEL: Record<LogoSize, string> = { small: "Small", medium: "Medium", large: "Large" }
+/** Logo width as a share of the code's width. */
+const LOGO_RATIO: Record<LogoSize, number> = { small: 0.16, medium: 0.22, large: 0.28 }
 
 /**
  * Extra room (pad) added around a code of n modules (margin included) so it sits fully inside
@@ -155,51 +177,107 @@ function backgroundLayout(n: number, margin: number, shape: BgShape): [number, n
   return [0, 0]
 }
 
-/** Corner radius of an eye's outer ring, center square and inner hole, in modules. */
-const EYE_RADII: Record<EyeStyle, [number, number, number]> = {
-  square: [0, 0, 0],
-  rounded: [2, 0.9, 1.3],
-  circle: [3.5, 1.5, 2.5],
+type Corners = [boolean, boolean, boolean, boolean] // tl, tr, br, bl
+const ALL: Corners = [true, true, true, true]
+const LEAF: Corners = [true, false, true, false]
+
+/** (radius, rounded corners) of an eye's outer ring, the hole inside it, and its center. */
+const EYES: Record<EyeStyle, [number, Corners][]> = {
+  square: [
+    [0, ALL],
+    [0, ALL],
+    [0, ALL],
+  ],
+  rounded: [
+    [2, ALL],
+    [1.3, ALL],
+    [0.9, ALL],
+  ],
+  circle: [
+    [3.5, ALL],
+    [2.5, ALL],
+    [1.5, ALL],
+  ],
+  leaf: [
+    [2.5, LEAF],
+    [1.8, LEAF],
+    [1.1, LEAF],
+  ],
 }
 
-const n = (v: number) => +v.toFixed(3)
+const f = (v: number) => +v.toFixed(3)
 
-/** Rounded-rectangle subpath; counter-clockwise ones cut holes. */
-function rrect(x: number, y: number, w: number, h: number, r: number, clockwise = true) {
+/** Rectangle subpath with the chosen corners rounded; holes run counter-clockwise. */
+function rectPath(x: number, y: number, w: number, h: number, r: number, corners: Corners, hole = false) {
   r = Math.min(r, w / 2, h / 2)
-  if (r <= 0) return clockwise ? `M${x} ${y}h${w}v${h}h${-w}z` : `M${x} ${y}v${h}h${w}v${-h}z`
-  const a = (tx: number, ty: number) => `A${n(r)} ${n(r)} 0 0 ${clockwise ? 1 : 0} ${n(tx)} ${n(ty)}`
-  return clockwise
-    ? `M${n(x + r)} ${y}H${n(x + w - r)}${a(x + w, y + r)}V${n(y + h - r)}${a(x + w - r, y + h)}H${n(x + r)}${a(x, y + h - r)}V${n(y + r)}${a(x + r, y)}z`
-    : `M${n(x + r)} ${y}${a(x, y + r)}V${n(y + h - r)}${a(x + r, y + h)}H${n(x + w - r)}${a(x + w, y + h - r)}V${n(y + r)}${a(x + w - r, y)}z`
-}
-
-/** One module. `free` = which corners (tl, tr, br, bl) have no dark neighbor on either side. */
-function modulePath(x: number, y: number, style: ModuleStyle, free: [boolean, boolean, boolean, boolean]) {
-  if (style === "square") return `M${x} ${y}h1v1h-1z`
-  if (style === "dots") return `M${n(x + 0.08)} ${y + 0.5}a.42 .42 0 1 0 .84 0a.42 .42 0 1 0 -.84 0z`
-  const [tl, tr, br, bl] = free
+  const [tl, tr, br, bl] = corners.map((c) => (c ? r : 0))
+  const arc = (rr: number, tx: number, ty: number) => (rr ? `A${f(rr)} ${f(rr)} 0 0 ${hole ? 0 : 1} ${f(tx)} ${f(ty)}` : "")
+  if (!hole)
+    return (
+      `M${f(x + tl)} ${f(y)}H${f(x + w - tr)}${arc(tr, x + w, y + tr)}V${f(y + h - br)}${arc(br, x + w - br, y + h)}` +
+      `H${f(x + bl)}${arc(bl, x, y + h - bl)}V${f(y + tl)}${arc(tl, x + tl, y)}z`
+    )
   return (
-    `M${tl ? x + 0.5 : x} ${y}H${tr ? x + 0.5 : x + 1}${tr ? "a.5 .5 0 0 1 .5 .5" : ""}` +
-    `V${br ? y + 0.5 : y + 1}${br ? "a.5 .5 0 0 1 -.5 .5" : ""}` +
-    `H${bl ? x + 0.5 : x}${bl ? "a.5 .5 0 0 1 -.5 -.5" : ""}` +
-    `V${tl ? y + 0.5 : y}${tl ? "a.5 .5 0 0 1 .5 -.5" : ""}z`
+    `M${f(x + tl)} ${f(y)}${arc(tl, x, y + tl)}V${f(y + h - bl)}${arc(bl, x + bl, y + h)}` +
+    `H${f(x + w - br)}${arc(br, x + w, y + h - br)}V${f(y + tr)}${arc(tr, x + w - tr, y)}z`
   )
 }
 
-function eyePath(x: number, y: number, style: EyeStyle) {
-  const [outer, center, hole] = EYE_RADII[style]
-  return rrect(x, y, 7, 7, outer) + rrect(x + 1, y + 1, 5, 5, hole, false) + rrect(x + 2, y + 2, 3, 3, center)
+function runs(cells: boolean[]) {
+  const out: [number, number][] = []
+  for (let i = 0; i < cells.length; ) {
+    if (!cells[i]) {
+      i++
+      continue
+    }
+    const start = i
+    while (i < cells.length && cells[i]) i++
+    out.push([start, i - start])
+  }
+  return out
 }
 
-function freeCorners(has: (x: number, y: number) => boolean, x: number, y: number): [boolean, boolean, boolean, boolean] {
-  const up = has(x, y - 1), down = has(x, y + 1), left = has(x - 1, y), right = has(x + 1, y)
-  return [!up && !left, !up && !right, !down && !right, !down && !left]
+/** Path for the modules in `on` (rows of booleans, finder patterns excluded) in the given style. */
+function modulesPath(on: boolean[][], style: ModuleStyle) {
+  const has = (x: number, y: number) => !!on[y]?.[x]
+  let d = ""
+  if (style === "square") {
+    on.forEach((row, y) => runs(row).forEach(([x, len]) => (d += rectPath(x, y, len, 1, 0, ALL))))
+  } else if (style === "vertical") {
+    const cols = Math.max(...on.map((r) => r.length))
+    for (let x = 0; x < cols; x++)
+      runs(on.map((row) => !!row[x])).forEach(([y, len]) => (d += rectPath(x + 0.1, y + 0.05, 0.8, len - 0.1, 0.4, ALL)))
+  } else if (style === "horizontal") {
+    on.forEach((row, y) => runs(row).forEach(([x, len]) => (d += rectPath(x + 0.05, y + 0.1, len - 0.1, 0.8, 0.4, ALL))))
+  } else {
+    on.forEach((row, y) =>
+      row.forEach((dark, x) => {
+        if (!dark) return
+        if (style === "dots") d += rectPath(x + 0.08, y + 0.08, 0.84, 0.84, 0.42, ALL)
+        else if (style === "pixels") d += rectPath(x + 0.1, y + 0.1, 0.8, 0.8, 0, ALL)
+        else if (style === "diamond") d += `M${x + 0.5} ${y - 0.02}L${x + 1.02} ${y + 0.5}L${x + 0.5} ${y + 1.02}L${x - 0.02} ${y + 0.5}z`
+        else {
+          const up = has(x, y - 1),
+            down = has(x, y + 1),
+            left = has(x - 1, y),
+            right = has(x + 1, y)
+          const [tl, tr, br, bl] = [!up && !left, !up && !right, !down && !right, !down && !left]
+          d += rectPath(x, y, 1, 1, 0.5, style === "classy" ? [tl, false, br, false] : [tl, tr, br, bl])
+        }
+      }),
+    )
+  }
+  return d
+}
+
+function eyePath(x: number, y: number, style: EyeStyle) {
+  const [[outer, oc], [hole, hc], [center, cc]] = EYES[style]
+  return rectPath(x, y, 7, 7, outer, oc) + rectPath(x + 1, y + 1, 5, 5, hole, hc, true) + rectPath(x + 2, y + 2, 3, 3, center, cc)
 }
 
 // ---------------- Preview helpers ----------------
 const GRID = 25
-const EYES = [
+const EYE_SPOTS = [
   [0, 0],
   [GRID - 7, 0],
   [0, GRID - 7],
@@ -213,31 +291,37 @@ interface PreviewProps {
   moduleStyle: ModuleStyle
   eyeStyle: EyeStyle
   bgShape: BgShape
+  logoUrl: string | null
+  logoSize: LogoSize
 }
 
-/** Decorative QR-style pattern in the chosen colors and shapes — the real code is drawn on the server. */
-function StylePreview({ fg, bg, margin, size, moduleStyle, eyeStyle, bgShape }: PreviewProps) {
-  const cells = useMemo(() => {
-    const finder = (x: number, y: number) => EYES.some(([fx, fy]) => x >= fx - 1 && x <= fx + 7 && y >= fy - 1 && y <= fy + 7)
-    const out = new Set<string>()
+/** Decorative QR-style pattern in the chosen colors, shapes and logo — the real code is drawn on the server. */
+function StylePreview({ fg, bg, margin, size, moduleStyle, eyeStyle, bgShape, logoUrl, logoSize }: PreviewProps) {
+  const pattern = useMemo(() => {
+    const finder = (x: number, y: number) => EYE_SPOTS.some(([fx, fy]) => x >= fx - 1 && x <= fx + 7 && y >= fy - 1 && y <= fy + 7)
+    const rows: boolean[][] = []
     let seed = 7
-    for (let y = 0; y < GRID; y++)
+    for (let y = 0; y < GRID; y++) {
+      const row: boolean[] = []
       for (let x = 0; x < GRID; x++) {
         seed = (seed * 1103515245 + 12345) & 0x7fffffff
-        if (!finder(x, y) && seed % 100 < 48) out.add(`${x},${y}`)
+        row.push(!finder(x, y) && seed % 100 < 48)
       }
-    return out
+      rows.push(row)
+    }
+    return rows
   }, [])
 
+  const logoSide = GRID * LOGO_RATIO[logoSize]
+  const logoStart = (GRID - logoSide) / 2
+
   const d = useMemo(() => {
-    const has = (x: number, y: number) => cells.has(`${x},${y}`)
-    let path = EYES.map(([x, y]) => eyePath(x, y, eyeStyle)).join("")
-    for (const key of cells) {
-      const [x, y] = key.split(",").map(Number)
-      path += modulePath(x, y, moduleStyle, freeCorners(has, x, y))
-    }
-    return path
-  }, [cells, moduleStyle, eyeStyle])
+    const [lo, hi] = [logoStart - 0.5, logoStart + logoSide + 0.5]
+    const on = logoUrl
+      ? pattern.map((row, y) => row.map((dark, x) => dark && !(x + 1 > lo && x < hi && y + 1 > lo && y < hi)))
+      : pattern
+    return EYE_SPOTS.map(([x, y]) => eyePath(x, y, eyeStyle)).join("") + modulesPath(on, moduleStyle)
+  }, [pattern, moduleStyle, eyeStyle, logoUrl, logoStart, logoSide])
 
   const transparent = bg === "transparent"
   const shape = transparent ? "square" : bgShape
@@ -261,17 +345,18 @@ function StylePreview({ fg, bg, margin, size, moduleStyle, eyeStyle, bgShape }: 
             <rect x={start} y={start} width={total} height={total} rx={radius} fill={bg} />
           ))}
         <path d={d} fill={fg} />
+        {logoUrl && (
+          <image href={logoUrl} x={logoStart} y={logoStart} width={logoSide} height={logoSide} preserveAspectRatio="xMidYMid meet" />
+        )}
       </svg>
     </div>
   )
 }
 
-/** Small sample of a module style: an L of three modules plus one on its own. */
-const MODULE_SAMPLE: [number, number][] = [
-  [0, 0],
-  [0, 1],
-  [1, 1],
-  [2, 0],
+/** Small sample of a module style: a vertical pair, a horizontal pair, and one on its own. */
+const MODULE_SAMPLE = [
+  [true, false, true],
+  [true, true, false],
 ]
 
 function ShapePicker<T extends string>({
@@ -292,7 +377,7 @@ function ShapePicker<T extends string>({
   disabled?: boolean
 }) {
   return (
-    <div role="radiogroup" aria-disabled={disabled} className={`grid grid-cols-3 gap-2 ${disabled ? "opacity-50" : ""}`}>
+    <div role="radiogroup" aria-disabled={disabled} className={`grid grid-cols-4 gap-2 ${disabled ? "opacity-50" : ""}`}>
       {options.map((o) => {
         const active = o === value
         return (
@@ -303,7 +388,7 @@ function ShapePicker<T extends string>({
             aria-checked={active}
             disabled={disabled}
             onClick={() => onChange(o)}
-            className={`flex flex-col disabled:cursor-not-allowed items-center gap-1.5 rounded-xl py-2.5 ring-1 ring-inset transition-colors ${
+            className={`flex flex-col items-center gap-1.5 rounded-xl py-2.5 ring-1 ring-inset transition-colors disabled:cursor-not-allowed ${
               active ? "bg-violet-500/15 ring-violet-400/60" : "bg-tint/[0.03] ring-tint/10 hover:bg-tint/[0.06]"
             }`}
           >
@@ -318,14 +403,9 @@ function ShapePicker<T extends string>({
   )
 }
 
-const moduleIcon = (style: ModuleStyle) => {
-  const has = (x: number, y: number) => MODULE_SAMPLE.some(([sx, sy]) => sx === x && sy === y)
-  return MODULE_SAMPLE.map(([x, y]) => modulePath(x, y, style, freeCorners(has, x, y))).join("")
-}
-
+const moduleIcon = (style: ModuleStyle) => modulesPath(MODULE_SAMPLE, style)
 const eyeIcon = (style: EyeStyle) => eyePath(0, 0, style)
-
-const bgIcon = (shape: BgShape) => rrect(0, 0, 7, 7, { square: 0, rounded: 1.8, circle: 3.5 }[shape])
+const bgIcon = (shape: BgShape) => rectPath(0, 0, 7, 7, { square: 0, rounded: 1.8, circle: 3.5 }[shape], ALL)
 
 function LinkRow({ label, href, accent = false }: { label: string; href: string; accent?: boolean }) {
   return (
@@ -363,6 +443,10 @@ export default function QrTool() {
   const [formError, setFormError] = useState<string | null>(null)
   // Real pixel size of the generated PNG, read from the image itself
   const [pngSize, setPngSize] = useState<number | null>(null)
+  // Optional logo for the middle of the code, and a preview URL for it
+  const [logo, setLogo] = useState<File | null>(null)
+  const logoUrl = useMemo(() => (logo ? URL.createObjectURL(logo) : null), [logo])
+  useEffect(() => () => void (logoUrl && URL.revokeObjectURL(logoUrl)), [logoUrl])
 
   const set = <K extends keyof Config>(key: K, value: Config[K]) => setCfg((c) => ({ ...c, [key]: value }))
 
@@ -375,6 +459,23 @@ export default function QrTool() {
   }, [])
 
   const makesQr = cfg.mode !== "short"
+  // A logo hides part of the code, so the server always uses the strongest error correction with one
+  const level: Level = logo ? "H" : cfg.level
+
+  const pickLogo = (file: File | undefined) => {
+    if (!file) return
+    const ext = getExtension(file.name)
+    if (!options.logo_formats.includes(ext)) {
+      setFormError(`Logos can be ${options.logo_formats.map((e) => e.toUpperCase()).join(", ")}.`)
+      return
+    }
+    if (file.size > options.max_logo_mb * 1024 * 1024) {
+      setFormError(`${file.name} is ${formatSize(file.size)} — logos can be up to ${options.max_logo_mb} MB.`)
+      return
+    }
+    setFormError(null)
+    setLogo(file)
+  }
 
   const submit = () => {
     const err = checkUrl(cfg.url, options.max_url_length)
@@ -394,12 +495,16 @@ export default function QrTool() {
       body.append("shorten", String(cfg.mode === "qr-short"))
       body.append("size", String(cfg.size))
       body.append("margin", String(cfg.margin))
-      body.append("error_correction", cfg.level)
+      body.append("error_correction", level)
       body.append("foreground_color", cfg.fg)
       body.append("background_color", cfg.bg)
       body.append("module_style", cfg.moduleStyle)
       body.append("eye_style", cfg.eyeStyle)
       body.append("background_shape", cfg.bgShape)
+      if (logo) {
+        body.append("logo", logo)
+        body.append("logo_size", cfg.logoSize)
+      }
       const data = await postForm<Omit<Extract<Result, { kind: "qr" }>, "kind">>("/qr", body, ctx, "Couldn't create the QR code")
       return { kind: "qr", ...data }
     })
@@ -408,6 +513,7 @@ export default function QrTool() {
   const startOver = () => {
     task.reset()
     setCfg(DEFAULT_CONFIG)
+    setLogo(null)
     setFormError(null)
   }
 
@@ -547,6 +653,8 @@ export default function QrTool() {
               moduleStyle={cfg.moduleStyle}
               eyeStyle={cfg.eyeStyle}
               bgShape={cfg.bgShape}
+              logoUrl={logoUrl}
+              logoSize={cfg.logoSize}
             />
             <p className="text-center text-xs font-mono text-fg-muted">
               {cfg.size}×{cfg.size}px
@@ -610,8 +718,41 @@ export default function QrTool() {
               </Field>
             </div>
 
-            <div className="grid sm:grid-cols-2 gap-3">
-              <Field label="Dots">
+            <Field label="Logo" hint="Optional">
+              {logo && logoUrl ? (
+                <div className="flex items-center gap-3 rounded-xl p-2.5 ring-1 ring-inset ring-tint/10 bg-tint/[0.03]">
+                  {/* eslint-disable-next-line @next/next/no-img-element -- local preview of the chosen file */}
+                  <img src={logoUrl} alt="" className="w-10 h-10 shrink-0 rounded-lg object-contain bg-checker" />
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate text-sm font-medium text-fg-2">{logo.name}</p>
+                    <p className="text-xs text-fg-subtle">{formatSize(logo.size)}</p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setLogo(null)}
+                    aria-label="Remove logo"
+                    title="Remove logo"
+                    className="grid place-items-center w-8 h-8 rounded-lg text-fg-muted hover:text-fg hover:bg-tint/10 transition-colors"
+                  >
+                    <X className="w-4 h-4" />
+                  </button>
+                </div>
+              ) : (
+                <Dropzone compact accept={options.logo_formats} onFiles={(files) => pickLogo(files[0])} title="Add a logo to the middle" />
+              )}
+            </Field>
+            {logo && (
+              <Field label="Logo size">
+                <Segmented<LogoSize>
+                  value={cfg.logoSize}
+                  onChange={(v) => set("logoSize", v)}
+                  options={options.logo_sizes.map((s) => ({ value: s, label: LOGO_LABEL[s] }))}
+                />
+              </Field>
+            )}
+
+            <div className="space-y-5">
+              <Field label="Pattern">
                 <ShapePicker<ModuleStyle>
                   value={cfg.moduleStyle}
                   onChange={(v) => set("moduleStyle", v)}
@@ -667,11 +808,12 @@ export default function QrTool() {
               <Slider id="qr-margin" value={cfg.margin} onChange={(v) => set("margin", v)} min={options.margin_range[0]} max={options.margin_range[1]} />
             </Field>
 
-            <Field label="Error correction" hint={LEVEL_HINT[cfg.level]}>
+            <Field label="Error correction" hint={logo ? "H · always used with a logo" : LEVEL_HINT[level]}>
               <Segmented<Level>
-                value={cfg.level}
+                value={level}
                 onChange={(v) => set("level", v)}
                 options={options.error_correction.map((l) => ({ value: l, label: l }))}
+                disabled={!!logo}
               />
             </Field>
           </div>

@@ -78,8 +78,8 @@ export default function Workspace({ initialTool }: { initialTool: ToolId }) {
     <div className="min-h-screen bg-navy p-2 sm:p-6 lg:p-10 dark:bg-[#0b1230]">
       <div className="mx-auto grid max-w-[88rem] gap-4 rounded-[28px] bg-sunken p-3 sm:p-5 dark:bg-page lg:grid-cols-[14.5rem_minmax(0,1fr)] xl:grid-cols-[14.5rem_minmax(0,1fr)_18.75rem]">
         {/* Left: brand, tools, info */}
-        <aside className="flex flex-col gap-4 lg:row-span-2 xl:row-span-1">
-          <div className={`${side} flex flex-col p-4 lg:flex-1`}>
+        <aside className="flex flex-col gap-4 self-start lg:row-span-2 xl:row-span-1">
+          <div className={`${side} flex flex-col p-4`}>
             <div className="flex items-center justify-between gap-2 px-2 pt-1">
               <Logo textClassName="text-cream" />
               <Link href="/" className="lg:hidden inline-flex items-center gap-1.5 text-sm text-cream/70 hover:text-cream">
@@ -112,7 +112,7 @@ export default function Workspace({ initialTool }: { initialTool: ToolId }) {
             </nav>
             <Link
               href="/"
-              className="mt-auto hidden lg:inline-flex items-center gap-3 h-11 px-3 pt-6 rounded-xl text-sm font-medium text-cream/75 hover:text-cream"
+              className="mt-4 hidden lg:inline-flex items-center gap-3 h-11 px-3 rounded-xl text-sm font-medium text-cream/75 hover:text-cream"
             >
               <ArrowLeft className="w-[18px] h-[18px]" strokeWidth={1.8} /> Back to home
             </Link>
@@ -185,7 +185,7 @@ export default function Workspace({ initialTool }: { initialTool: ToolId }) {
         </main>
 
         {/* Right: spotlight + formats */}
-        <aside className="flex flex-col gap-4 lg:col-start-2 xl:col-start-auto">
+        <aside className="flex flex-col gap-4 self-start lg:col-start-2 xl:col-start-auto">
           <div className="relative overflow-hidden rounded-2xl bg-navy p-5 text-cream ring-1 ring-white/5 dark:bg-card dark:ring-tint/10">
             <div aria-hidden className="absolute -right-16 -top-16 w-48 h-48 rounded-full bg-brand/30 blur-3xl" />
             <div aria-hidden className="absolute inset-0 bg-dots opacity-25 [--filer-tint:#f7f2ea]" />
@@ -210,7 +210,7 @@ export default function Workspace({ initialTool }: { initialTool: ToolId }) {
             </div>
           </div>
 
-          <div className={`${panel} p-4 sm:p-5 flex-1`}>
+          <div className={`${panel} p-4 sm:p-5`}>
             <h2 className="font-semibold">Supported formats</h2>
             <ul className="mt-4 divide-y divide-tint/[0.07] rounded-xl ring-1 ring-inset ring-tint/10">
               {FORMAT_GROUPS.map(({ name, badge, exts }) => (
