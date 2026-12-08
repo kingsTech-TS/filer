@@ -3,6 +3,7 @@ import { ArrowRight, Check, Download, MousePointerClick, Upload } from "lucide-r
 import Logo, { LogoMark } from "@/components/logo"
 import ThemeToggle from "@/components/theme-toggle"
 import FileBadge from "@/components/file-badge"
+import HomeDock from "@/components/home-dock"
 import { TOOLS, TOOL_BY_ID } from "@/lib/tools"
 import { MAX_FILE_SIZE_MB, MAX_ZIP_FILES } from "@/lib/api"
 
@@ -277,7 +278,8 @@ export default function Home() {
         </section>
       </main>
 
-      <footer className="bg-navy py-6 text-center text-xs text-cream/60 dark:bg-transparent dark:border-t dark:border-tint/10">© {new Date().getFullYear()} Filer</footer>
+      <HomeDock />
+      <footer className="bg-navy pt-6 pb-24 md:pb-6 text-center text-xs text-cream/60 dark:bg-transparent dark:border-t dark:border-tint/10">© {new Date().getFullYear()} Filer</footer>
     </div>
   )
 }
