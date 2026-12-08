@@ -25,6 +25,7 @@ type Mode = "qr" | "qr-short" | "short"
 type Level = "L" | "M" | "Q" | "H"
 type ModuleStyle = "square" | "rounded" | "dots"
 type EyeStyle = "square" | "rounded" | "circle"
+type BgShape = "square" | "rounded" | "circle"
 
 interface Options {
   size_range: [number, number]
@@ -32,6 +33,7 @@ interface Options {
   error_correction: Level[]
   module_styles: ModuleStyle[]
   eye_styles: EyeStyle[]
+  background_shapes: BgShape[]
   max_url_length: number
 }
 
@@ -42,6 +44,7 @@ const DEFAULT_OPTIONS: Options = {
   error_correction: ["L", "M", "Q", "H"],
   module_styles: ["square", "rounded", "dots"],
   eye_styles: ["square", "rounded", "circle"],
+  background_shapes: ["square", "rounded", "circle"],
   max_url_length: 2048,
 }
 
@@ -79,6 +82,7 @@ interface Config {
   bg: string
   moduleStyle: ModuleStyle
   eyeStyle: EyeStyle
+  bgShape: BgShape
 }
 
 const DEFAULT_CONFIG: Config = {
@@ -91,6 +95,7 @@ const DEFAULT_CONFIG: Config = {
   bg: "#ffffff",
   moduleStyle: "square",
   eyeStyle: "square",
+  bgShape: "square",
 }
 
 interface QrFile {
@@ -132,6 +137,23 @@ function checkUrl(raw: string, maxLength: number): string | null {
 // ---------------- Shapes (mirror filer-api's qr_service) ----------------
 const MODULE_LABEL: Record<ModuleStyle, string> = { square: "Square", rounded: "Rounded", dots: "Dots" }
 const EYE_LABEL: Record<EyeStyle, string> = { square: "Square", rounded: "Rounded", circle: "Circle" }
+const BG_LABEL: Record<BgShape, string> = { square: "Square", rounded: "Rounded", circle: "Circle" }
+
+/**
+ * Extra room (pad) added around a code of n modules (margin included) so it sits fully inside
+ * the background shape, and the shape's corner radius — both in modules.
+ */
+function backgroundLayout(n: number, margin: number, shape: BgShape): [number, number] {
+  if (shape === "rounded") {
+    const radius = Math.max(2, n * 0.1)
+    return [Math.max(0, radius * (1 - Math.SQRT1_2) + 0.5 - margin), radius]
+  }
+  if (shape === "circle") {
+    const diameter = (n - 2 * margin) * Math.SQRT2 + 2 * Math.max(margin / 2, 1)
+    return [(diameter - n) / 2, diameter / 2]
+  }
+  return [0, 0]
+}
 
 /** Corner radius of an eye's outer ring, center square and inner hole, in modules. */
 const EYE_RADII: Record<EyeStyle, [number, number, number]> = {
@@ -190,10 +212,11 @@ interface PreviewProps {
   size: number
   moduleStyle: ModuleStyle
   eyeStyle: EyeStyle
+  bgShape: BgShape
 }
 
 /** Decorative QR-style pattern in the chosen colors and shapes — the real code is drawn on the server. */
-function StylePreview({ fg, bg, margin, size, moduleStyle, eyeStyle }: PreviewProps) {
+function StylePreview({ fg, bg, margin, size, moduleStyle, eyeStyle, bgShape }: PreviewProps) {
   const cells = useMemo(() => {
     const finder = (x: number, y: number) => EYES.some(([fx, fy]) => x >= fx - 1 && x <= fx + 7 && y >= fy - 1 && y <= fy + 7)
     const out = new Set<string>()
@@ -216,19 +239,27 @@ function StylePreview({ fg, bg, margin, size, moduleStyle, eyeStyle }: PreviewPr
     return path
   }, [cells, moduleStyle, eyeStyle])
 
-  const total = GRID + margin * 2
   const transparent = bg === "transparent"
+  const shape = transparent ? "square" : bgShape
+  const [pad, radius] = backgroundLayout(GRID + margin * 2, margin, shape)
+  const start = -margin - pad
+  const total = GRID + (margin + pad) * 2
 
   return (
     <div className="grid place-items-center aspect-square rounded-2xl p-4 ring-1 ring-inset ring-tint/10 bg-tint/[0.03]">
       <svg
-        viewBox={`${-margin} ${-margin} ${total} ${total}`}
-        className={`h-auto rounded-lg transition-[width] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${transparent ? "bg-checker" : ""}`}
+        viewBox={`${start} ${start} ${total} ${total}`}
+        className={`h-auto transition-[width] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${transparent ? "bg-checker rounded-lg" : ""}`}
         style={{ width: `${previewWidth(size)}%` }}
-        shapeRendering={moduleStyle === "square" && eyeStyle === "square" ? "crispEdges" : "geometricPrecision"}
+        shapeRendering={moduleStyle === "square" && eyeStyle === "square" && shape === "square" ? "crispEdges" : "geometricPrecision"}
         aria-hidden
       >
-        {!transparent && <rect x={-margin} y={-margin} width={total} height={total} fill={bg} />}
+        {!transparent &&
+          (shape === "circle" ? (
+            <circle cx={GRID / 2} cy={GRID / 2} r={total / 2} fill={bg} />
+          ) : (
+            <rect x={start} y={start} width={total} height={total} rx={radius} fill={bg} />
+          ))}
         <path d={d} fill={fg} />
       </svg>
     </div>
@@ -250,6 +281,7 @@ function ShapePicker<T extends string>({
   label,
   icon,
   viewBox,
+  disabled = false,
 }: {
   value: T
   onChange: (v: T) => void
@@ -257,9 +289,10 @@ function ShapePicker<T extends string>({
   label: Record<T, string>
   icon: (v: T) => string
   viewBox: string
+  disabled?: boolean
 }) {
   return (
-    <div role="radiogroup" className="grid grid-cols-3 gap-2">
+    <div role="radiogroup" aria-disabled={disabled} className={`grid grid-cols-3 gap-2 ${disabled ? "opacity-50" : ""}`}>
       {options.map((o) => {
         const active = o === value
         return (
@@ -268,8 +301,9 @@ function ShapePicker<T extends string>({
             type="button"
             role="radio"
             aria-checked={active}
+            disabled={disabled}
             onClick={() => onChange(o)}
-            className={`flex flex-col items-center gap-1.5 rounded-xl py-2.5 ring-1 ring-inset transition-colors ${
+            className={`flex flex-col disabled:cursor-not-allowed items-center gap-1.5 rounded-xl py-2.5 ring-1 ring-inset transition-colors ${
               active ? "bg-violet-500/15 ring-violet-400/60" : "bg-tint/[0.03] ring-tint/10 hover:bg-tint/[0.06]"
             }`}
           >
@@ -290,6 +324,8 @@ const moduleIcon = (style: ModuleStyle) => {
 }
 
 const eyeIcon = (style: EyeStyle) => eyePath(0, 0, style)
+
+const bgIcon = (shape: BgShape) => rrect(0, 0, 7, 7, { square: 0, rounded: 1.8, circle: 3.5 }[shape])
 
 function LinkRow({ label, href, accent = false }: { label: string; href: string; accent?: boolean }) {
   return (
@@ -363,6 +399,7 @@ export default function QrTool() {
       body.append("background_color", cfg.bg)
       body.append("module_style", cfg.moduleStyle)
       body.append("eye_style", cfg.eyeStyle)
+      body.append("background_shape", cfg.bgShape)
       const data = await postForm<Omit<Extract<Result, { kind: "qr" }>, "kind">>("/qr", body, ctx, "Couldn't create the QR code")
       return { kind: "qr", ...data }
     })
@@ -509,6 +546,7 @@ export default function QrTool() {
               size={cfg.size}
               moduleStyle={cfg.moduleStyle}
               eyeStyle={cfg.eyeStyle}
+              bgShape={cfg.bgShape}
             />
             <p className="text-center text-xs font-mono text-fg-muted">
               {cfg.size}×{cfg.size}px
@@ -593,7 +631,21 @@ export default function QrTool() {
                   viewBox="-0.5 -0.5 8 8"
                 />
               </Field>
+              <Field label="Background shape">
+                <ShapePicker<BgShape>
+                  value={cfg.bgShape}
+                  onChange={(v) => set("bgShape", v)}
+                  options={options.background_shapes}
+                  label={BG_LABEL}
+                  icon={bgIcon}
+                  viewBox="-0.5 -0.5 8 8"
+                  disabled={cfg.bg === "transparent"}
+                />
+              </Field>
             </div>
+            {cfg.bg === "transparent" && (
+              <p className="-mt-3 text-xs text-fg-subtle">Pick a background color to give the background a shape.</p>
+            )}
             {cfg.eyeStyle !== "square" && (
               <p className="-mt-3 text-xs text-fg-subtle">
                 Phone cameras read curved corners fine, but a few older scanner apps don&apos;t — test it before you print.
