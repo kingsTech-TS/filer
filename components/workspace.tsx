@@ -5,6 +5,8 @@ import Link from "next/link"
 import { ArrowLeft, ShieldCheck } from "lucide-react"
 import Logo from "@/components/logo"
 import ThemeToggle from "@/components/theme-toggle"
+import CoffeeCup from "@/components/coffee-cup"
+import CoffeeButton from "@/components/coffee-button"
 import ToolDock from "@/components/tool-dock"
 import FileBadge from "@/components/file-badge"
 import ConvertTool from "@/components/tools/convert-tool"
@@ -137,6 +139,7 @@ export default function Workspace({ initialTool }: { initialTool: ToolId }) {
               How it works
             </Link>
           </div>
+
         </aside>
 
         {/* Center: the active tool */}
@@ -186,8 +189,7 @@ export default function Workspace({ initialTool }: { initialTool: ToolId }) {
         </main>
 
         {/* Right: spotlight + formats */}
-        <aside className="flex min-w-0 flex-col gap-4 self-start md:grid md:grid-cols-2 md:items-start xl:flex lg:col-start-2 xl:col-start-auto xl:sticky xl:top-6 xl:max-h-[calc(100vh-3rem)] xl:overflow-y-auto xl:rounded-2xl [scrollbar-width:none] [&>*]:shrink-0">
-          <div className="relative overflow-hidden rounded-2xl bg-navy p-5 text-cream ring-1 ring-white/5 dark:bg-card dark:ring-tint/10">
+        <aside className="flex min-w-0 flex-col gap-4 self-start md:grid md:grid-cols-2 md:items-start xl:flex lg:col-start-2 xl:col-start-auto xl:sticky xl:top-6 xl:max-h-[calc(100vh-3rem)] xl:overflow-y-auto xl:rounded-2xl [scrollbar-width:none] [&>*]:shrink-0">          <div className="relative overflow-hidden rounded-2xl bg-navy p-5 text-cream ring-1 ring-white/5 dark:bg-card dark:ring-tint/10">
             <div aria-hidden className="absolute -right-16 -top-16 w-48 h-48 rounded-full bg-brand/30 blur-3xl" />
             <div aria-hidden className="absolute inset-0 bg-dots opacity-25 [--filer-tint:#f7f2ea]" />
             <div className="relative">
@@ -228,6 +230,19 @@ export default function Workspace({ initialTool }: { initialTool: ToolId }) {
         </aside>
       </div>
       <ToolDock tool={tool} onSelect={select} />
+
+      {/* Floating coffee button. On phones it sits above the tool dock, which fills the bottom edge */}
+      <div className="fixed right-4 bottom-[calc(5.25rem+env(safe-area-inset-bottom))] z-40 lg:right-8 lg:bottom-8">
+        <CoffeeButton
+          label="Buy me a coffee"
+          className="block rounded-full animate-coffee-bounce hover:[animation-play-state:paused] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-brand"
+        >
+          <CoffeeCup
+            className="w-14 h-14 lg:w-16 lg:h-16 rounded-full ring-4 ring-brand shadow-xl shadow-navy/30 transition-transform hover:scale-110"
+            cupClassName="h-9 lg:h-10"
+          />
+        </CoffeeButton>
+      </div>
     </div>
   )
 }

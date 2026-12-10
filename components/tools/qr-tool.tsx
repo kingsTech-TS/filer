@@ -1,7 +1,7 @@
 "use client"
 
-import { useEffect, useMemo, useState } from "react"
-import { ExternalLink, Link2, Pencil, QrCode, RotateCcw, Scissors, TriangleAlert, X } from "lucide-react"
+import { useEffect, useId, useMemo, useState } from "react"
+import { Ban, ExternalLink, ImageIcon, Link2, Pencil, QrCode, RotateCcw, Scissors, TriangleAlert, Type, X } from "lucide-react"
 import TaskView from "@/components/task-view"
 import DownloadButton, { DownloadIconButton } from "@/components/download-button"
 import FileBadge from "@/components/file-badge"
@@ -20,14 +20,26 @@ import {
 import { useTask } from "@/hooks/use-task"
 import { API_URL, getJson, postForm } from "@/lib/api"
 import { formatSize, getExtension } from "@/lib/files"
+import {
+  ALL,
+  eyePath,
+  layout,
+  logoBox,
+  modulesPath,
+  rectPath,
+  shapeIcon,
+  type BgShape,
+  type EyeStyle,
+  type Frame,
+  type ModuleStyle,
+  type Point,
+} from "@/lib/qr-shapes"
 
 // ---------------- Types & defaults ----------------
 type Mode = "qr" | "qr-short" | "short"
 type Level = "L" | "M" | "Q" | "H"
-type ModuleStyle = "square" | "rounded" | "dots" | "classy" | "diamond" | "pixels" | "vertical" | "horizontal"
-type EyeStyle = "square" | "rounded" | "circle" | "leaf"
 type LogoSize = "small" | "medium" | "large"
-type BgShape = "square" | "rounded" | "circle"
+type Center = "none" | "logo" | "text"
 
 interface Options {
   size_range: [number, number]
@@ -36,6 +48,8 @@ interface Options {
   module_styles: ModuleStyle[]
   eye_styles: EyeStyle[]
   background_shapes: BgShape[]
+  frames: Frame[]
+  max_text_length: number
   logo_sizes: LogoSize[]
   logo_formats: string[]
   max_logo_mb: number
@@ -47,9 +61,11 @@ const DEFAULT_OPTIONS: Options = {
   size_range: [128, 2048],
   margin_range: [0, 10],
   error_correction: ["L", "M", "Q", "H"],
-  module_styles: ["square", "rounded", "dots", "classy", "diamond", "pixels", "vertical", "horizontal"],
-  eye_styles: ["square", "rounded", "circle", "leaf"],
-  background_shapes: ["square", "rounded", "circle"],
+  module_styles: ["square", "rounded", "dots", "classy", "diamond", "pixels", "vertical", "horizontal", "lines", "radial", "sketch"],
+  eye_styles: ["square", "rounded", "circle", "leaf", "sketch"],
+  background_shapes: ["square", "rounded"],
+  frames: ["none", "brackets"],
+  max_text_length: 20,
   logo_sizes: ["small", "medium", "large"],
   logo_formats: ["bmp", "gif", "jpeg", "jpg", "png", "webp"],
   max_logo_mb: 5,
@@ -91,6 +107,9 @@ interface Config {
   moduleStyle: ModuleStyle
   eyeStyle: EyeStyle
   bgShape: BgShape
+  frame: Frame
+  center: Center
+  text: string
   logoSize: LogoSize
 }
 
@@ -105,6 +124,9 @@ const DEFAULT_CONFIG: Config = {
   moduleStyle: "square",
   eyeStyle: "square",
   bgShape: "square",
+  frame: "none",
+  center: "none",
+  text: "",
   logoSize: "medium",
 }
 
@@ -144,7 +166,7 @@ function checkUrl(raw: string, maxLength: number): string | null {
   return null
 }
 
-// ---------------- Shapes (mirror filer-api's qr_service) ----------------
+// ---------------- Shapes (geometry in lib/qr-shapes mirrors filer-api) ----------------
 const MODULE_LABEL: Record<ModuleStyle, string> = {
   square: "Square",
   rounded: "Rounded",
@@ -154,125 +176,32 @@ const MODULE_LABEL: Record<ModuleStyle, string> = {
   pixels: "Pixels",
   vertical: "Vertical",
   horizontal: "Horizontal",
+  lines: "Lines",
+  radial: "Radial",
+  sketch: "Sketch",
 }
-const EYE_LABEL: Record<EyeStyle, string> = { square: "Square", rounded: "Rounded", circle: "Circle", leaf: "Leaf" }
-const BG_LABEL: Record<BgShape, string> = { square: "Square", rounded: "Rounded", circle: "Circle" }
+const EYE_LABEL: Record<EyeStyle, string> = { square: "Square", rounded: "Rounded", circle: "Circle", leaf: "Leaf", sketch: "Sketch" }
+const BG_LABEL: Record<BgShape, string> = { square: "Square", rounded: "Rounded" }
+const FRAME_LABEL: Record<Frame, string> = { none: "None", brackets: "Brackets" }
 const LOGO_LABEL: Record<LogoSize, string> = { small: "Small", medium: "Medium", large: "Large" }
 /** Logo width as a share of the code's width. */
 const LOGO_RATIO: Record<LogoSize, number> = { small: 0.16, medium: 0.22, large: 0.28 }
 
-/**
- * Extra room (pad) added around a code of n modules (margin included) so it sits fully inside
- * the background shape, and the shape's corner radius — both in modules.
- */
-function backgroundLayout(n: number, margin: number, shape: BgShape): [number, number] {
-  if (shape === "rounded") {
-    const radius = Math.max(2, n * 0.1)
-    return [Math.max(0, radius * (1 - Math.SQRT1_2) + 0.5 - margin), radius]
-  }
-  if (shape === "circle") {
-    const diameter = (n - 2 * margin) * Math.SQRT2 + 2 * Math.max(margin / 2, 1)
-    return [(diameter - n) / 2, diameter / 2]
-  }
-  return [0, 0]
-}
+/** Text width as a share of the code's width; its height is capped at TEXT_MAX_HEIGHT (mirrors filer-api). */
+const TEXT_RATIO: Record<LogoSize, number> = { small: 0.5, medium: 0.62, large: 0.75 }
+const TEXT_MAX_HEIGHT = 0.3
+const TEXT_ONE_LINE = 8
+const TEXT_BOLD = 0.03 // share of the font size
+const TEXT_HALO = 0.3 // modules
 
-type Corners = [boolean, boolean, boolean, boolean] // tl, tr, br, bl
-const ALL: Corners = [true, true, true, true]
-const LEAF: Corners = [true, false, true, false]
-
-/** (radius, rounded corners) of an eye's outer ring, the hole inside it, and its center. */
-const EYES: Record<EyeStyle, [number, Corners][]> = {
-  square: [
-    [0, ALL],
-    [0, ALL],
-    [0, ALL],
-  ],
-  rounded: [
-    [2, ALL],
-    [1.3, ALL],
-    [0.9, ALL],
-  ],
-  circle: [
-    [3.5, ALL],
-    [2.5, ALL],
-    [1.5, ALL],
-  ],
-  leaf: [
-    [2.5, LEAF],
-    [1.8, LEAF],
-    [1.1, LEAF],
-  ],
-}
-
-const f = (v: number) => +v.toFixed(3)
-
-/** Rectangle subpath with the chosen corners rounded; holes run counter-clockwise. */
-function rectPath(x: number, y: number, w: number, h: number, r: number, corners: Corners, hole = false) {
-  r = Math.min(r, w / 2, h / 2)
-  const [tl, tr, br, bl] = corners.map((c) => (c ? r : 0))
-  const arc = (rr: number, tx: number, ty: number) => (rr ? `A${f(rr)} ${f(rr)} 0 0 ${hole ? 0 : 1} ${f(tx)} ${f(ty)}` : "")
-  if (!hole)
-    return (
-      `M${f(x + tl)} ${f(y)}H${f(x + w - tr)}${arc(tr, x + w, y + tr)}V${f(y + h - br)}${arc(br, x + w - br, y + h)}` +
-      `H${f(x + bl)}${arc(bl, x, y + h - bl)}V${f(y + tl)}${arc(tl, x + tl, y)}z`
-    )
-  return (
-    `M${f(x + tl)} ${f(y)}${arc(tl, x, y + tl)}V${f(y + h - bl)}${arc(bl, x + bl, y + h)}` +
-    `H${f(x + w - br)}${arc(br, x + w, y + h - br)}V${f(y + tr)}${arc(tr, x + w - tr, y)}z`
-  )
-}
-
-function runs(cells: boolean[]) {
-  const out: [number, number][] = []
-  for (let i = 0; i < cells.length; ) {
-    if (!cells[i]) {
-      i++
-      continue
-    }
-    const start = i
-    while (i < cells.length && cells[i]) i++
-    out.push([start, i - start])
-  }
-  return out
-}
-
-/** Path for the modules in `on` (rows of booleans, finder patterns excluded) in the given style. */
-function modulesPath(on: boolean[][], style: ModuleStyle) {
-  const has = (x: number, y: number) => !!on[y]?.[x]
-  let d = ""
-  if (style === "square") {
-    on.forEach((row, y) => runs(row).forEach(([x, len]) => (d += rectPath(x, y, len, 1, 0, ALL))))
-  } else if (style === "vertical") {
-    const cols = Math.max(...on.map((r) => r.length))
-    for (let x = 0; x < cols; x++)
-      runs(on.map((row) => !!row[x])).forEach(([y, len]) => (d += rectPath(x + 0.1, y + 0.05, 0.8, len - 0.1, 0.4, ALL)))
-  } else if (style === "horizontal") {
-    on.forEach((row, y) => runs(row).forEach(([x, len]) => (d += rectPath(x + 0.05, y + 0.1, len - 0.1, 0.8, 0.4, ALL))))
-  } else {
-    on.forEach((row, y) =>
-      row.forEach((dark, x) => {
-        if (!dark) return
-        if (style === "dots") d += rectPath(x + 0.08, y + 0.08, 0.84, 0.84, 0.42, ALL)
-        else if (style === "pixels") d += rectPath(x + 0.1, y + 0.1, 0.8, 0.8, 0, ALL)
-        else if (style === "diamond") d += `M${x + 0.5} ${y - 0.02}L${x + 1.02} ${y + 0.5}L${x + 0.5} ${y + 1.02}L${x - 0.02} ${y + 0.5}z`
-        else {
-          const up = has(x, y - 1),
-            down = has(x, y + 1),
-            left = has(x - 1, y),
-            right = has(x + 1, y)
-          const [tl, tr, br, bl] = [!up && !left, !up && !right, !down && !right, !down && !left]
-          d += rectPath(x, y, 1, 1, 0.5, style === "classy" ? [tl, false, br, false] : [tl, tr, br, bl])
-        }
-      }),
-    )
-  }
-  return d
-}
-
-function eyePath(x: number, y: number, style: EyeStyle) {
-  const [[outer, oc], [hole, hc], [center, cc]] = EYES[style]
-  return rectPath(x, y, 7, 7, outer, oc) + rectPath(x + 1, y + 1, 5, 5, hole, hc, true) + rectPath(x + 2, y + 2, 3, 3, center, cc)
+/** Longer text with spaces goes on two lines of similar length, as the server does. */
+function textLines(text: string) {
+  const words = text.split(" ")
+  if (words.length < 2 || text.length <= TEXT_ONE_LINE) return [text]
+  let best = 1
+  const longest = (i: number) => Math.max(words.slice(0, i).join(" ").length, words.slice(i).join(" ").length)
+  for (let i = 2; i < words.length; i++) if (longest(i) < longest(best)) best = i
+  return [words.slice(0, best).join(" "), words.slice(best).join(" ")]
 }
 
 // ---------------- Preview helpers ----------------
@@ -291,72 +220,137 @@ interface PreviewProps {
   moduleStyle: ModuleStyle
   eyeStyle: EyeStyle
   bgShape: BgShape
+  frame: Frame
   logoUrl: string | null
+  logoAspect: number
+  text: string
   logoSize: LogoSize
 }
 
 /** Decorative QR-style pattern in the chosen colors, shapes and logo — the real code is drawn on the server. */
-function StylePreview({ fg, bg, margin, size, moduleStyle, eyeStyle, bgShape, logoUrl, logoSize }: PreviewProps) {
+function StylePreview({ fg, bg, margin, size, moduleStyle, eyeStyle, bgShape, frame, logoUrl, logoAspect, text, logoSize }: PreviewProps) {
   const pattern = useMemo(() => {
     const finder = (x: number, y: number) => EYE_SPOTS.some(([fx, fy]) => x >= fx - 1 && x <= fx + 7 && y >= fy - 1 && y <= fy + 7)
-    const rows: boolean[][] = []
+    const cells: Point[] = []
     let seed = 7
-    for (let y = 0; y < GRID; y++) {
-      const row: boolean[] = []
+    for (let y = 0; y < GRID; y++)
       for (let x = 0; x < GRID; x++) {
         seed = (seed * 1103515245 + 12345) & 0x7fffffff
-        row.push(!finder(x, y) && seed % 100 < 48)
+        if (!finder(x, y) && seed % 100 < 48) cells.push([x, y])
       }
-      rows.push(row)
-    }
-    return rows
+    return cells
   }, [])
 
-  const logoSide = GRID * LOGO_RATIO[logoSize]
-  const logoStart = (GRID - logoSide) / 2
+  const n = GRID + margin * 2
+  const transparent = bg === "transparent"
+  const shape = transparent && bgShape === "rounded" ? "square" : bgShape
+  const lay = useMemo(() => layout(n, margin, shape, frame), [n, margin, shape, frame])
+  const box = useMemo(() => (logoUrl ? logoBox(n, margin, LOGO_RATIO[logoSize], logoAspect) : null), [logoUrl, n, margin, logoSize, logoAspect])
+  const maskId = "qr-text-" + useId().replace(/[^a-zA-Z0-9]/g, "")
 
   const d = useMemo(() => {
-    const [lo, hi] = [logoStart - 0.5, logoStart + logoSide + 0.5]
-    const on = logoUrl
-      ? pattern.map((row, y) => row.map((dark, x) => dark && !(x + 1 > lo && x < hi && y + 1 > lo && y < hi)))
-      : pattern
-    return EYE_SPOTS.map(([x, y]) => eyePath(x, y, eyeStyle)).join("") + modulesPath(on, moduleStyle)
-  }, [pattern, moduleStyle, eyeStyle, logoUrl, logoStart, logoSide])
-
-  const transparent = bg === "transparent"
-  const shape = transparent ? "square" : bgShape
-  const [pad, radius] = backgroundLayout(GRID + margin * 2, margin, shape)
-  const start = -margin - pad
-  const total = GRID + (margin + pad) * 2
+    let cells = pattern.map(([x, y]): Point => [x + margin, y + margin])
+    if (box) {
+      const [bx, by, bw, bh] = box
+      cells = cells.filter(([x, y]) => !(x + 1 > bx - 0.5 && x < bx + bw + 0.5 && y + 1 > by - 0.5 && y < by + bh + 0.5))
+    }
+    return (
+      EYE_SPOTS.map(([x, y]) => eyePath(x + margin, y + margin, eyeStyle)).join("") +
+      modulesPath(cells, moduleStyle, n) +
+      lay.frame
+    )
+  }, [pattern, margin, box, lay, moduleStyle, eyeStyle, n])
 
   return (
     <div className="grid place-items-center aspect-square rounded-2xl p-4 ring-1 ring-inset ring-tint/10 bg-tint/[0.03]">
       <svg
-        viewBox={`${start} ${start} ${total} ${total}`}
+        viewBox={`${lay.x} ${lay.y} ${lay.side} ${lay.side}`}
         className={`h-auto transition-[width] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${transparent ? "bg-checker rounded-lg" : ""}`}
         style={{ width: `${previewWidth(size)}%` }}
-        shapeRendering={moduleStyle === "square" && eyeStyle === "square" && shape === "square" ? "crispEdges" : "geometricPrecision"}
+        shapeRendering={
+          moduleStyle === "square" && eyeStyle === "square" && shape === "square" && frame === "none" ? "crispEdges" : "geometricPrecision"
+        }
         aria-hidden
       >
-        {!transparent &&
-          (shape === "circle" ? (
-            <circle cx={GRID / 2} cy={GRID / 2} r={total / 2} fill={bg} />
-          ) : (
-            <rect x={start} y={start} width={total} height={total} rx={radius} fill={bg} />
-          ))}
-        <path d={d} fill={fg} />
-        {logoUrl && (
-          <image href={logoUrl} x={logoStart} y={logoStart} width={logoSide} height={logoSide} preserveAspectRatio="xMidYMid meet" />
+        {!transparent && <rect x={lay.x} y={lay.y} width={lay.side} height={lay.side} rx={lay.radius} fill={bg} />}
+        {text ? (
+          <TextArt text={text} n={n} core={GRID} ratio={TEXT_RATIO[logoSize]} fg={fg} maskId={maskId} view={lay}>
+            {(mask) => <path d={d} fill={fg} mask={mask} />}
+          </TextArt>
+        ) : (
+          <path d={d} fill={fg} />
         )}
+        {box && <image href={logoUrl!} x={box[0]} y={box[1]} width={box[2]} height={box[3]} preserveAspectRatio="xMidYMid meet" />}
       </svg>
     </div>
   )
 }
 
+/**
+ * Big bold text across the middle of the code, like the server draws it: an outline around the
+ * letters is cut out of the pattern (passed to `children` as a mask), then the letters go on top.
+ */
+function TextArt({
+  text,
+  n,
+  core,
+  ratio,
+  fg,
+  maskId,
+  view,
+  children,
+}: {
+  text: string
+  n: number
+  core: number
+  ratio: number
+  fg: string
+  maskId: string
+  view: { x: number; y: number; side: number }
+  children: (mask: string) => React.ReactNode
+}) {
+  const lines = textLines(text)
+  const longest = Math.max(...lines.map((l) => l.length))
+  // Bold sans letters are ~0.6em wide on average; lines sit 1.05em apart
+  const fontSize = Math.min((core * ratio) / (longest * 0.6), (core * TEXT_MAX_HEIGHT) / (lines.length * 1.05))
+  const bold = fontSize * TEXT_BOLD * 2
+  const letters = (props: React.SVGProps<SVGTextElement>) => (
+    <text
+      x={n / 2}
+      textAnchor="middle"
+      fontSize={fontSize}
+      fontWeight={800}
+      strokeLinejoin="round"
+      style={{ fontFamily: "system-ui, sans-serif" }}
+      {...props}
+    >
+      {lines.map((line, i) => (
+        <tspan key={i} x={n / 2} y={n / 2 + (i - (lines.length - 1) / 2) * fontSize * 1.05} dominantBaseline="central">
+          {line}
+        </tspan>
+      ))}
+    </text>
+  )
+  return (
+    <>
+      <defs>
+        <mask id={maskId} maskUnits="userSpaceOnUse" x={view.x} y={view.y} width={view.side} height={view.side}>
+          <rect x={view.x} y={view.y} width={view.side} height={view.side} fill="#fff" />
+          {letters({ fill: "#000", stroke: "#000", strokeWidth: bold + TEXT_HALO * 2 })}
+        </mask>
+      </defs>
+      {children(`url(#${maskId})`)}
+      {letters({ fill: fg, stroke: fg, strokeWidth: bold })}
+    </>
+  )
+}
+
 /** Small sample of a module style: a vertical pair, a horizontal pair, and one on its own. */
-const MODULE_SAMPLE = [
-  [true, false, true],
-  [true, true, false],
+const MODULE_SAMPLE: Point[] = [
+  [0, 0],
+  [2, 0],
+  [0, 1],
+  [1, 1],
 ]
 
 function ShapePicker<T extends string>({
@@ -403,9 +397,21 @@ function ShapePicker<T extends string>({
   )
 }
 
-const moduleIcon = (style: ModuleStyle) => modulesPath(MODULE_SAMPLE, style)
+const moduleIcon = (style: ModuleStyle) => modulesPath(MODULE_SAMPLE, style, 3)
 const eyeIcon = (style: EyeStyle) => eyePath(0, 0, style)
-const bgIcon = (shape: BgShape) => rectPath(0, 0, 7, 7, { square: 0, rounded: 1.8, circle: 3.5 }[shape], ALL)
+const frameIcon = (frame: Frame) => {
+  // A small code in the middle; with brackets around it
+  const code = rectPath(2, 2, 3, 3, 0.4, ALL)
+  if (frame === "none") return code
+  const t = 0.7
+  return (
+    code +
+    rectPath(0, 0, 2.2, t, t / 2, ALL) + rectPath(0, 0, t, 2.2, t / 2, ALL) +
+    rectPath(4.8, 0, 2.2, t, t / 2, ALL) + rectPath(7 - t, 0, t, 2.2, t / 2, ALL) +
+    rectPath(0, 7 - t, 2.2, t, t / 2, ALL) + rectPath(0, 4.8, t, 2.2, t / 2, ALL) +
+    rectPath(4.8, 7 - t, 2.2, t, t / 2, ALL) + rectPath(7 - t, 4.8, t, 2.2, t / 2, ALL)
+  )
+}
 
 function LinkRow({ label, href, accent = false }: { label: string; href: string; accent?: boolean }) {
   return (
@@ -447,6 +453,14 @@ export default function QrTool() {
   const [logo, setLogo] = useState<File | null>(null)
   const logoUrl = useMemo(() => (logo ? URL.createObjectURL(logo) : null), [logo])
   useEffect(() => () => void (logoUrl && URL.revokeObjectURL(logoUrl)), [logoUrl])
+  // Width ÷ height of the logo, so the preview gives it the same box as the server
+  const [logoAspect, setLogoAspect] = useState(1)
+  useEffect(() => {
+    if (!logoUrl) return
+    const img = new Image()
+    img.onload = () => setLogoAspect(img.naturalWidth / img.naturalHeight || 1)
+    img.src = logoUrl
+  }, [logoUrl])
 
   const set = <K extends keyof Config>(key: K, value: Config[K]) => setCfg((c) => ({ ...c, [key]: value }))
 
@@ -459,8 +473,12 @@ export default function QrTool() {
   }, [])
 
   const makesQr = cfg.mode !== "short"
-  // A logo hides part of the code, so the server always uses the strongest error correction with one
-  const level: Level = logo ? "H" : cfg.level
+  // What goes in the middle of the code, if anything
+  const centerLogo = cfg.center === "logo" ? logo : null
+  const centerText = cfg.center === "text" ? cfg.text.trim().replace(/\s+/g, " ") : ""
+  const covered = !!centerLogo || !!centerText
+  // A logo or text hides part of the code, so the server always uses the strongest error correction with one
+  const level: Level = covered ? "H" : cfg.level
 
   const pickLogo = (file: File | undefined) => {
     if (!file) return
@@ -478,7 +496,7 @@ export default function QrTool() {
   }
 
   const submit = () => {
-    const err = checkUrl(cfg.url, options.max_url_length)
+    const err = checkUrl(cfg.url, options.max_url_length) ?? (cfg.center === "logo" && !logo ? "Add a logo, or pick Nothing for the middle." : null)
     setFormError(err)
     if (err) return
     setPngSize(null)
@@ -501,10 +519,10 @@ export default function QrTool() {
       body.append("module_style", cfg.moduleStyle)
       body.append("eye_style", cfg.eyeStyle)
       body.append("background_shape", cfg.bgShape)
-      if (logo) {
-        body.append("logo", logo)
-        body.append("logo_size", cfg.logoSize)
-      }
+      body.append("frame", cfg.frame)
+      if (centerLogo) body.append("logo", centerLogo)
+      else if (centerText) body.append("center_text", centerText)
+      if (covered) body.append("logo_size", cfg.logoSize)
       const data = await postForm<Omit<Extract<Result, { kind: "qr" }>, "kind">>("/qr", body, ctx, "Couldn't create the QR code")
       return { kind: "qr", ...data }
     })
@@ -653,7 +671,10 @@ export default function QrTool() {
               moduleStyle={cfg.moduleStyle}
               eyeStyle={cfg.eyeStyle}
               bgShape={cfg.bgShape}
-              logoUrl={logoUrl}
+              frame={cfg.frame}
+              logoUrl={centerLogo ? logoUrl : null}
+              logoAspect={logoAspect}
+              text={centerText}
               logoSize={cfg.logoSize}
             />
             <p className="text-center text-xs font-mono text-fg-muted">
@@ -718,9 +739,20 @@ export default function QrTool() {
               </Field>
             </div>
 
-            <Field label="Logo" hint="Optional">
-              {logo && logoUrl ? (
-                <div className="flex items-center gap-3 rounded-xl p-2.5 ring-1 ring-inset ring-tint/10 bg-tint/[0.03]">
+            <Field label="Middle" hint="Optional">
+              <Segmented<Center>
+                value={cfg.center}
+                onChange={(v) => set("center", v)}
+                options={[
+                  { value: "none", label: "Nothing", icon: Ban },
+                  { value: "logo", label: "Logo", icon: ImageIcon },
+                  { value: "text", label: "Text", icon: Type },
+                ]}
+              />
+            </Field>
+            {cfg.center === "logo" &&
+              (logo && logoUrl ? (
+                <div className="-mt-2 flex items-center gap-3 rounded-xl p-2.5 ring-1 ring-inset ring-tint/10 bg-tint/[0.03]">
                   {/* eslint-disable-next-line @next/next/no-img-element -- local preview of the chosen file */}
                   <img src={logoUrl} alt="" className="w-10 h-10 shrink-0 rounded-lg object-contain bg-checker" />
                   <div className="min-w-0 flex-1">
@@ -738,11 +770,27 @@ export default function QrTool() {
                   </button>
                 </div>
               ) : (
-                <Dropzone compact accept={options.logo_formats} onFiles={(files) => pickLogo(files[0])} title="Add a logo to the middle" />
-              )}
-            </Field>
-            {logo && (
-              <Field label="Logo size">
+                <div className="-mt-2">
+                  <Dropzone compact accept={options.logo_formats} onFiles={(files) => pickLogo(files[0])} title="Add a logo to the middle" />
+                </div>
+              ))}
+            {cfg.center === "text" && (
+              <div className="-mt-2">
+                <input
+                  aria-label="Text in the middle"
+                  value={cfg.text}
+                  maxLength={options.max_text_length}
+                  onChange={(e) => set("text", e.target.value)}
+                  placeholder="e.g. SCAN ME"
+                  className={`${inputClass} h-11`}
+                />
+                <p className="mt-1.5 text-xs text-fg-subtle">
+                  Up to {options.max_text_length} characters, drawn big across the code. Two or more words split onto two lines.
+                </p>
+              </div>
+            )}
+            {covered && (
+              <Field label={centerLogo ? "Logo size" : "Text size"}>
                 <Segmented<LogoSize>
                   value={cfg.logoSize}
                   onChange={(v) => set("logoSize", v)}
@@ -756,7 +804,7 @@ export default function QrTool() {
                 <ShapePicker<ModuleStyle>
                   value={cfg.moduleStyle}
                   onChange={(v) => set("moduleStyle", v)}
-                  options={options.module_styles}
+                  options={options.module_styles.filter((o) => o in MODULE_LABEL)}
                   label={MODULE_LABEL}
                   icon={moduleIcon}
                   viewBox="-0.5 -1 4 4"
@@ -766,7 +814,7 @@ export default function QrTool() {
                 <ShapePicker<EyeStyle>
                   value={cfg.eyeStyle}
                   onChange={(v) => set("eyeStyle", v)}
-                  options={options.eye_styles}
+                  options={options.eye_styles.filter((o) => o in EYE_LABEL)}
                   label={EYE_LABEL}
                   icon={eyeIcon}
                   viewBox="-0.5 -0.5 8 8"
@@ -776,18 +824,27 @@ export default function QrTool() {
                 <ShapePicker<BgShape>
                   value={cfg.bgShape}
                   onChange={(v) => set("bgShape", v)}
-                  options={options.background_shapes}
+                  options={options.background_shapes.filter((o) => o in BG_LABEL)}
                   label={BG_LABEL}
-                  icon={bgIcon}
+                  icon={shapeIcon}
                   viewBox="-0.5 -0.5 8 8"
-                  disabled={cfg.bg === "transparent"}
+                />
+              </Field>
+              <Field label="Frame">
+                <ShapePicker<Frame>
+                  value={cfg.frame}
+                  onChange={(v) => set("frame", v)}
+                  options={options.frames.filter((o) => o in FRAME_LABEL)}
+                  label={FRAME_LABEL}
+                  icon={frameIcon}
+                  viewBox="-0.5 -0.5 8 8"
                 />
               </Field>
             </div>
-            {cfg.bg === "transparent" && (
-              <p className="-mt-3 text-xs text-fg-subtle">Pick a background color to give the background a shape.</p>
+            {cfg.bg === "transparent" && cfg.bgShape === "rounded" && (
+              <p className="-mt-3 text-xs text-fg-subtle">Pick a background color to see the rounded background.</p>
             )}
-            {cfg.eyeStyle !== "square" && (
+            {cfg.eyeStyle !== "square" && cfg.eyeStyle !== "sketch" && (
               <p className="-mt-3 text-xs text-fg-subtle">
                 Phone cameras read curved corners fine, but a few older scanner apps don&apos;t — test it before you print.
               </p>
@@ -808,12 +865,12 @@ export default function QrTool() {
               <Slider id="qr-margin" value={cfg.margin} onChange={(v) => set("margin", v)} min={options.margin_range[0]} max={options.margin_range[1]} />
             </Field>
 
-            <Field label="Error correction" hint={logo ? "H · always used with a logo" : LEVEL_HINT[level]}>
+            <Field label="Error correction" hint={covered ? `H · always used with ${centerLogo ? "a logo" : "text"}` : LEVEL_HINT[level]}>
               <Segmented<Level>
                 value={level}
                 onChange={(v) => set("level", v)}
                 options={options.error_correction.map((l) => ({ value: l, label: l }))}
-                disabled={!!logo}
+                disabled={covered}
               />
             </Field>
           </div>

@@ -403,6 +403,31 @@
   .animate-float { animation: none; }
 }
 
+/* Steam curling up off the coffee cup */
+@keyframes steam {
+  0% { transform: translateY(8px) scaleY(0.7); opacity: 0; }
+  30% { opacity: 0.8; }
+  100% { transform: translateY(-18px) scaleY(1.1); opacity: 0; }
+}
+.animate-steam { animation: steam 2.8s ease-out infinite; transform-box: fill-box; transform-origin: bottom; }
+@media (prefers-reduced-motion: reduce) {
+  .animate-steam { animation: none; opacity: 0.5; }
+}
+
+/* Floating coffee button: two quick hops, then a rest */
+@keyframes coffee-bounce {
+  0%, 40%, 100% { transform: translateY(0) scale(1, 1); }
+  6% { transform: translateY(0) scale(1.08, 0.92); }
+  14% { transform: translateY(-18px) scale(0.95, 1.05); }
+  22% { transform: translateY(0) scale(1.06, 0.94); }
+  28% { transform: translateY(-7px) scale(1, 1); }
+  34% { transform: translateY(0) scale(1.02, 0.98); }
+}
+.animate-coffee-bounce { animation: coffee-bounce 2.6s ease-in-out infinite; transform-origin: bottom; }
+@media (prefers-reduced-motion: reduce) {
+  .animate-coffee-bounce { animation: none; }
+}
+
 /* ---------- Scale ----------
    Everything is sized in rem, so bumping the root size enlarges the whole UI on larger screens. */
 @media (min-width: 768px) {

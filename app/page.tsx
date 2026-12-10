@@ -4,6 +4,7 @@ import Logo, { LogoMark } from "@/components/logo"
 import ThemeToggle from "@/components/theme-toggle"
 import FileBadge from "@/components/file-badge"
 import HomeDock from "@/components/home-dock"
+import CoffeeCup from "@/components/coffee-cup"
 import { TOOLS, TOOL_BY_ID } from "@/lib/tools"
 import { MAX_FILE_SIZE_MB, MAX_ZIP_FILES } from "@/lib/api"
 
@@ -67,6 +68,9 @@ export default function Home() {
           <a href="#tools" className="hover:text-fg transition-colors">Tools</a>
           <a href="#how" className="hover:text-fg transition-colors">How it works</a>
           <a href="#formats" className="hover:text-fg transition-colors">Formats</a>
+          <Link href="/coffee" className="inline-flex items-center gap-1.5 hover:text-fg transition-colors">
+            <CoffeeCup className="w-6 h-6 rounded-md" cupClassName="h-4" /> Buy me a coffee
+          </Link>
         </nav>
         <div className="flex items-center gap-2">
           <ThemeToggle />
@@ -279,7 +283,15 @@ export default function Home() {
       </main>
 
       <HomeDock />
-      <footer className="bg-navy pt-6 pb-24 md:pb-6 text-center text-xs text-cream/60 dark:bg-transparent dark:border-t dark:border-tint/10">© {new Date().getFullYear()} Filer</footer>
+      <footer className="bg-navy pt-6 pb-24 md:pb-6 text-center text-xs text-cream/60 dark:bg-transparent dark:border-t dark:border-tint/10">
+        <Link
+          href="/coffee"
+          className="mb-4 inline-flex items-center gap-2 h-9 pl-1.5 pr-4 rounded-full bg-white/10 text-sm font-medium text-cream hover:bg-white/15 transition-colors"
+        >
+          <CoffeeCup className="w-6 h-6 rounded-full" cupClassName="h-4" /> Buy me a coffee
+        </Link>
+        <p>© {new Date().getFullYear()} Filer</p>
+      </footer>
     </div>
   )
 }
