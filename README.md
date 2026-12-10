@@ -21,6 +21,8 @@ optimize and resize images, zip and unzip files, generate favicons, and turn lin
 ## Contents
 
 - [Features](#features)
+- [Pages](#pages)
+- [Support (Buy me a coffee)](#support-buy-me-a-coffee)
 - [Tech stack](#tech-stack)
 - [Getting started](#getting-started)
 - [Environment variables](#environment-variables)
@@ -39,7 +41,26 @@ optimize and resize images, zip and unzip files, generate favicons, and turn lin
 | **Zip**               | Bundles up to 50 files of any type into one `.zip` with a custom name.                           |
 | **Unzip**             | Lists every file inside a `.zip` or `.rar`, with its folder path, and downloads them one at a time. |
 | **Favicon**           | Builds a full favicon pack (ICO, PNG sizes, Apple and Android icons, manifest and `<head>` HTML) from text, an emoji or an image. Text can use any Google Font or an uploaded font file (TTF, OTF, TTC, WOFF, WOFF2). Includes a live light/dark preview. |
-| **QR Code**           | Turns a link into a QR code (PNG and SVG) with custom colors, size, margin and error correction. Can shorten the link first with TinyURL, or just make a short link. |
+| **QR Code**           | Turns a link into a QR code (PNG and SVG), with a live preview. Can shorten the link first with TinyURL, or just make a short link. See [QR code styling](#qr-code-styling) below. |
+
+### QR code styling
+
+| Option           | Choices                                                                                     |
+| :--------------- | :------------------------------------------------------------------------------------------ |
+| Pattern          | Square, Rounded, Dots, Classy, Diamond, Pixels, Vertical, Horizontal, Lines, Radial, Sketch |
+| Corners          | Square, Rounded, Circle, Leaf, Sketch                                                       |
+| Background shape | Square or Rounded                                                                           |
+| Frame            | None or Brackets (corner brackets around the code)                                         |
+| Middle           | Nothing, a **logo** (PNG, JPG, WEBP, GIF or BMP) or **text** (up to 20 characters)               |
+| Size of middle   | Small, Medium or Large                                                                      |
+| Colors           | Any dot and background color, including a transparent background                          |
+| Output           | 256, 512, 1024 or 2048 px, margin, and error correction                                     |
+
+Text in the middle is drawn big and bold across the code, cut into the pattern with an outline in the background color. Text with spaces that's longer than 8 characters splits onto two lines (for example "LOOK / AGAIN").
+
+Codes with a logo or text always use the highest error correction (H) so they still scan. Text is limited to 30% of the code's height and is shrunk if it would cover more than 12% of the code. Those limits were chosen by scan-testing thousands of combinations.
+
+After a code is made, the app warns if the colors have too little contrast, or if the size is too small for a long link.
 
 All tools share:
 
@@ -47,7 +68,28 @@ All tools share:
 - **Animated stages.** Each tool has its own loader and an Upload → Process → Download step tracker.
 - **Checks before uploading.** Unsupported file types and files over 25 MB are rejected in the browser, and the backend's own error messages are shown when something fails.
 - **Reduced motion.** Animations turn off when the user's system asks for reduced motion.
-- **Light and dark themes.** First-time visitors get their device's theme; the switch in the header changes it and remembers the choice.
+- **Light and dark themes.** The site starts in light mode. The theme switch changes it and remembers the choice.
+- **Phone-friendly navigation.** On phones, a floating dock at the bottom switches tools: tap the arrows, swipe it, or open the full list. On the homepage, a dock appears once you scroll and jumps between sections.
+
+## Pages
+
+| Route          | What's there                                                                                       |
+| :------------- | :------------------------------------------------------------------------------------------------- |
+| `/`            | Homepage: hero, the tools, how it works, and a call to action                                      |
+| `/get-started` | The workspace: tool list, the active tool, recommended tools and supported formats. Open a tool directly with `?tool=` (for example `/get-started?tool=qr`). |
+| `/coffee`      | The "Buy me a coffee" page                                                                         |
+
+## Support (Buy me a coffee)
+
+Visitors can support Filer by bank transfer. Clicking any "Buy me a coffee" button opens a pop-up with the account name, bank and account number, plus a button that copies the account number.
+
+The button appears in three places:
+
+- **Get Started:** a round floating button in the bottom-right corner that bounces now and then. On phones it sits just above the tool dock.
+- **The `/coffee` page:** the big button in the middle.
+- **The homepage:** the header and footer link to the `/coffee` page.
+
+The bank details live in one place, [`lib/support.ts`](lib/support.ts). The cup icon is `public/coffee.png`, a cutout with a transparent background.
 
 ## Tech stack
 
@@ -105,8 +147,10 @@ Create a `.env` file in the project root. Every variable is optional.
 filer/
 ├── app/
 │   ├── globals.css          # Theme tokens and animation keyframes
-│   ├── layout.tsx           # Fonts and metadata
-│   └── page.tsx             # Landing page and tool tabs
+│   ├── layout.tsx           # Fonts, metadata and theme provider
+│   ├── page.tsx             # Homepage
+│   ├── get-started/page.tsx # Workspace with all the tools
+│   └── coffee/page.tsx      # "Buy me a coffee" page
 ├── components/
 │   ├── tools/
 │   │   ├── convert-tool.tsx # Convert and Remove background
@@ -114,7 +158,12 @@ filer/
 │   │   ├── zip-tool.tsx
 │   │   ├── unzip-tool.tsx
 │   │   ├── favicon-tool.tsx
-│   │   └── qr-tool.tsx      # QR codes and short links
+│   │   └── qr-tool.tsx      # QR codes and short links, with live preview
+│   ├── workspace.tsx        # Get Started layout: sidebars, tool panel, coffee button
+│   ├── tool-dock.tsx        # Phone tool switcher (arrows, swipe, full list)
+│   ├── home-dock.tsx        # Phone section dock on the homepage
+│   ├── coffee-button.tsx    # Button and pop-up with the bank details
+│   ├── coffee-cup.tsx       # Coffee cup icon on a cream tile
 │   ├── controls.tsx         # Form controls (segmented, slider, switch, color…)
 │   ├── download-button.tsx  # Download buttons with streaming progress
 │   ├── dropzone.tsx         # Drag-and-drop file picker
@@ -126,6 +175,8 @@ filer/
 └── lib/
     ├── api.ts               # API client: uploads with progress, polling, errors
     ├── files.ts             # File types, sizes and validation
+    ├── qr-shapes.ts         # QR preview drawing: patterns, corners, frames
+    ├── support.ts           # Bank details for "Buy me a coffee"
     └── tools.ts             # Tool definitions
 ```
 
@@ -146,8 +197,8 @@ The frontend talks to [filer-api](https://filer-api.onrender.com/docs):
 | `POST` | `/unzip`                          | Unzip                                  |
 | `GET`  | `/favicon/options`                | Favicon: shapes, fonts and limits      |
 | `POST` | `/favicon/{text,emoji,image}`     | Favicon                                |
-| `GET`  | `/qr/options`                     | QR Code: sizes, margins and limits     |
-| `POST` | `/qr`                             | QR Code (optionally shortened first)   |
+| `GET`  | `/qr/options`                     | QR Code: sizes, styles, frames and limits |
+| `POST` | `/qr`                             | QR Code with style, logo or text (optionally shortened first) |
 | `POST` | `/shorten`                        | QR Code: short link only               |
 | `GET`  | `/download/{job_id}`              | Download a result                      |
 | `GET`  | `/download/{job_id}/files/{i}`    | Download one file from an unzip, favicon or QR job |
