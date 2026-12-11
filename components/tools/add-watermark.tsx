@@ -2,7 +2,7 @@
 
 import type React from "react"
 import { useEffect, useRef, useState } from "react"
-import { ArrowDown, Image as ImageIcon, LoaderCircle, RotateCcw, Stamp, Type } from "lucide-react"
+import { ArrowDown, Image as ImageIcon, LoaderCircle, RotateCcw, Stamp, Type, Upload } from "lucide-react"
 import Dropzone from "@/components/dropzone"
 import SelectedFile from "@/components/selected-file"
 import {
@@ -20,12 +20,16 @@ import { getExtension, validateFile } from "@/lib/files"
 import { EDIT_INPUTS, MAX_PIXELS, diffMask, outputOf, saveEdit, type Rect } from "@/lib/image-edit"
 
 const LOGO_INPUTS = ["png", "jpg", "jpeg", "webp", "svg"]
+/** Font files a browser can load (same list filer-api's font uploads take, minus .ttc). */
+const FONT_INPUTS = ["ttf", "otf", "woff", "woff2"]
+const MAX_FONT_MB = 5
 const MAX_TEXT = 80
 
 type Kind = "text" | "image"
-type FontKey = "sans" | "serif" | "mono" | "script"
+type BuiltInFont = "sans" | "serif" | "mono" | "script"
+type FontKey = BuiltInFont | "custom"
 
-const FONTS: Record<FontKey, { label: string; stack: string }> = {
+const FONTS: Record<BuiltInFont, { label: string; stack: string }> = {
   sans: { label: "Sans", stack: 'system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif' },
   serif: { label: "Serif", stack: 'Georgia, "Times New Roman", serif' },
   mono: { label: "Mono", stack: 'ui-monospace, Menlo, Consolas, "Courier New", monospace' },
@@ -49,6 +53,8 @@ interface Spec {
   /** Font size, as a percentage of the image's shorter side. */
   textSize: number
   shadow: boolean
+  /** The name the uploaded font is registered under, once it has loaded. */
+  customFamily: string | null
   // Image
   /** Logo width, as a percentage of the image's width. */
   logoWidth: number
@@ -66,6 +72,7 @@ const DEFAULT_SPEC: Spec = {
   color: "#ffffff",
   textSize: 6,
   shadow: true,
+  customFamily: null,
   logoWidth: 25,
 }
 
@@ -93,8 +100,17 @@ function fontPx(spec: Spec, W: number, H: number) {
 }
 
 function fontOf(spec: Spec, px: number) {
-  return `${spec.bold ? 700 : 400} ${px}px ${FONTS[spec.font].stack}`
+  // Until an uploaded font has loaded, Sans stands in for it
+  const stack =
+    spec.font === "custom"
+      ? spec.customFamily
+        ? `"${spec.customFamily}", ${FONTS.sans.stack}`
+        : FONTS.sans.stack
+      : FONTS[spec.font].stack
+  return `${spec.bold ? 700 : 400} ${px}px ${stack}`
 }
+
+let fontCount = 0
 
 /** Unrotated size of the watermark in image pixels. */
 function sizeOf(spec: Spec, W: number, H: number, logo: Logo | null): { w: number; h: number } {
@@ -106,7 +122,12 @@ function sizeOf(spec: Spec, W: number, H: number, logo: Logo | null): { w: numbe
   const px = fontPx(spec, W, H)
   const ctx = measureCtx()
   ctx.font = fontOf(spec, px)
-  return { w: ctx.measureText(spec.text).width, h: px * 1.25 }
+  ctx.textAlign = "center" // measured the way it's drawn, so left/right are from the center
+  const m = ctx.measureText(spec.text)
+  // Slanted or swashy fonts can draw past their advance width; the text is centered on
+  // the advance, so allow for the larger overhang on both sides
+  const ink = 2 * Math.max(m.actualBoundingBoxLeft, m.actualBoundingBoxRight)
+  return { w: Math.max(m.width, ink), h: px * 1.25 }
 }
 
 function drawWatermark(ctx: CanvasRenderingContext2D, spec: Spec, W: number, H: number, logo: Logo | null) {
@@ -159,6 +180,7 @@ export default function AddWatermark() {
   const [spec, setSpec] = useState<Spec>(DEFAULT_SPEC)
   const [logoFile, setLogoFile] = useState<File | null>(null)
   const [logo, setLogo] = useState<Logo | null>(null)
+  const [fontFile, setFontFile] = useState<File | null>(null)
   const [saving, setSaving] = useState(false)
 
   const baseRef = useRef<HTMLCanvasElement>(null)
@@ -233,6 +255,35 @@ export default function AddWatermark() {
     }
   }, [logoFile])
 
+  // Load an uploaded font into the page so the canvas can draw with it
+  useEffect(() => {
+    if (!fontFile) return
+    let cancelled = false
+    let face: FontFace | null = null
+    const family = `filer-watermark-font-${++fontCount}`
+    fontFile
+      .arrayBuffer()
+      .then((data) => {
+        face = new FontFace(family, data)
+        return face.load()
+      })
+      .then((loaded) => {
+        if (cancelled) return
+        document.fonts.add(loaded)
+        setSpec((s) => ({ ...s, customFamily: family }))
+      })
+      .catch(() => {
+        if (cancelled) return
+        setError("Couldn't read that font file; it may be damaged or not a font. Try a .ttf or .otf version of it.")
+        setFontFile(null)
+      })
+    return () => {
+      cancelled = true
+      if (face) document.fonts.delete(face)
+      setSpec((s) => ({ ...s, customFamily: null }))
+    }
+  }, [fontFile])
+
   // Redraw the watermark preview whenever something changes
   useEffect(() => {
     const c = overlayRef.current
@@ -248,6 +299,18 @@ export default function AddWatermark() {
     if (err) return
     setSize(null)
     setFile(f)
+  }
+
+  const selectFont = (f: File) => {
+    const ext = getExtension(f.name)
+    const err = !FONT_INPUTS.includes(ext)
+      ? `That isn't a font file we can use. Try ${FONT_INPUTS.map((e) => "." + e).join(", ")}.`
+      : f.size > MAX_FONT_MB * 1024 * 1024
+        ? `Font files can be up to ${MAX_FONT_MB} MB.`
+        : null
+    setError(err)
+    if (err) return
+    setFontFile(f)
   }
 
   const selectLogo = (f: File) => {
@@ -467,11 +530,30 @@ export default function AddWatermark() {
           </Field>
           <Field label="Font">
             <Segmented
-              options={(Object.keys(FONTS) as FontKey[]).map((k) => ({ value: k, label: FONTS[k].label }))}
+              options={[
+                ...(Object.keys(FONTS) as BuiltInFont[]).map((k) => ({ value: k as FontKey, label: FONTS[k].label })),
+                { value: "custom" as FontKey, label: "Your font", icon: Upload },
+              ]}
               value={spec.font}
               onChange={(font) => update({ font })}
             />
           </Field>
+          {spec.font === "custom" &&
+            (fontFile ? (
+              <div className="animate-fade-up space-y-1.5">
+                <SelectedFile file={fontFile} onRemove={() => setFontFile(null)} size="sm" />
+                {!spec.customFamily && <p className="text-xs text-fg-subtle">Loading font…</p>}
+              </div>
+            ) : (
+              <Dropzone
+                accept={FONT_INPUTS}
+                onFiles={(files) => selectFont(files[0])}
+                title="Add your font"
+                hint={`${FONT_INPUTS.map((e) => "." + e).join(", ")} · up to ${MAX_FONT_MB} MB`}
+                icon={Type}
+                compact
+              />
+            ))}
           <div className="grid gap-5 sm:grid-cols-2">
             <Field label="Color">
               <ColorField value={spec.color} onChange={(color) => update({ color })} />
