@@ -2,7 +2,7 @@
 
 import { useState } from "react"
 import Link from "next/link"
-import { ArrowLeft, ShieldCheck } from "lucide-react"
+import { ArrowLeft, ChevronDown, ShieldCheck } from "lucide-react"
 import Logo from "@/components/logo"
 import ThemeToggle from "@/components/theme-toggle"
 import CoffeeCup from "@/components/coffee-cup"
@@ -22,7 +22,7 @@ import MemeTool from "@/components/tools/meme-tool"
 import ColorTool from "@/components/tools/color-tool"
 import GradientTool from "@/components/tools/gradient-tool"
 import SvgTool from "@/components/tools/svg-tool"
-import { RELATED_TOOLS, TOOLS, TOOL_BY_ID, type ToolId } from "@/lib/tools"
+import { RELATED_TOOLS, TOOL_BY_ID, TOOL_GROUPS, groupOf, type ToolId } from "@/lib/tools"
 import { MAX_FILE_SIZE_MB, MAX_ZIP_FILES } from "@/lib/api"
 import type { PdfToolId } from "@/lib/pdf"
 
@@ -89,12 +89,22 @@ function ToolView({ tool, pdfTool }: { tool: ToolId; pdfTool?: PdfToolId | null 
 
 export default function Workspace({ initialTool, initialPdfTool }: { initialTool: ToolId; initialPdfTool?: PdfToolId | null }) {
   const [tool, setTool] = useState<ToolId>(initialTool)
+  // Sidebar sections that are expanded; the open tool's section always is
+  const [openGroups, setOpenGroups] = useState<Set<string>>(() => new Set([groupOf(initialTool)]))
+  const toggleGroup = (name: string) =>
+    setOpenGroups((prev) => {
+      const next = new Set(prev)
+      if (next.has(name)) next.delete(name)
+      else next.add(name)
+      return next
+    })
   const current = TOOL_BY_ID[tool]
   const featured = tool === "gradient" ? "remove-bg" : "gradient"
   const FeaturedIcon = TOOL_BY_ID[featured].icon
 
   const select = (id: ToolId) => {
     setTool(id)
+    setOpenGroups((prev) => (prev.has(groupOf(id)) ? prev : new Set(prev).add(groupOf(id))))
     window.history.replaceState(null, "", `/get-started?tool=${id}`)
     window.scrollTo({ top: 0, behavior: "smooth" })
   }
@@ -113,25 +123,53 @@ export default function Workspace({ initialTool, initialPdfTool }: { initialTool
             </div>
             <nav
               aria-label="Tools"
-              className="mt-6 hidden lg:flex flex-col gap-1"
+              className="mt-5 hidden lg:flex flex-col gap-1"
             >
-              {TOOLS.map(({ id, label, icon: Icon }) => {
-                const active = id === tool
+              {TOOL_GROUPS.map(({ name, tools }) => {
+                const open = openGroups.has(name)
+                const hasActive = tools.includes(tool)
                 return (
-                  <button
-                    key={id}
-                    type="button"
-                    onClick={() => select(id)}
-                    aria-current={active ? "page" : undefined}
-                    className={`shrink-0 inline-flex items-center gap-3 h-11 px-3 rounded-xl text-sm transition-colors ${
-                      active
-                        ? "bg-brand font-semibold text-navy"
-                        : "font-medium text-cream/75 hover:bg-white/[0.06] hover:text-cream"
-                    }`}
-                  >
-                    <Icon className="w-[18px] h-[18px]" strokeWidth={active ? 2.2 : 1.8} />
-                    {label}
-                  </button>
+                  <div key={name}>
+                    <button
+                      type="button"
+                      onClick={() => toggleGroup(name)}
+                      aria-expanded={open}
+                      className="flex w-full items-center justify-between h-8 px-3 rounded-lg text-[11px] font-semibold uppercase tracking-wider text-cream/45 hover:text-cream/80 transition-colors"
+                    >
+                      <span className="inline-flex items-center gap-2">
+                        {name}
+                        {!open && hasActive && <span className="w-1.5 h-1.5 rounded-full bg-brand" aria-label="(current tool)" />}
+                      </span>
+                      <span className="inline-flex items-center gap-1.5">
+                        {!open && <span className="font-mono normal-case tracking-normal">{tools.length}</span>}
+                        <ChevronDown className={`w-3.5 h-3.5 transition-transform duration-200 ${open ? "" : "-rotate-90"}`} />
+                      </span>
+                    </button>
+                    {open && (
+                      <div className="mt-0.5 mb-1.5 flex flex-col gap-0.5 animate-fade-up">
+                        {tools.map((id) => {
+                          const { label, icon: Icon } = TOOL_BY_ID[id]
+                          const active = id === tool
+                          return (
+                            <button
+                              key={id}
+                              type="button"
+                              onClick={() => select(id)}
+                              aria-current={active ? "page" : undefined}
+                              className={`shrink-0 inline-flex items-center gap-3 h-9 px-3 rounded-xl text-sm transition-colors ${
+                                active
+                                  ? "bg-brand font-semibold text-navy"
+                                  : "font-medium text-cream/75 hover:bg-white/[0.06] hover:text-cream"
+                              }`}
+                            >
+                              <Icon className="w-[18px] h-[18px]" strokeWidth={active ? 2.2 : 1.8} />
+                              {label}
+                            </button>
+                          )
+                        })}
+                      </div>
+                    )}
+                  </div>
                 )
               })}
             </nav>

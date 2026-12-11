@@ -154,6 +154,15 @@ export const TOOLS: Tool[] = [
   },
 ]
 
+/** Sections of the workspace sidebar. */
+export const TOOL_GROUPS: { name: string; tools: ToolId[] }[] = [
+  { name: "Files & PDFs", tools: ["convert", "pdf", "zip", "unzip"] },
+  { name: "Images", tools: ["remove-bg", "watermark", "optimize", "resize", "blur", "meme"] },
+  { name: "Design & Web", tools: ["color", "gradient", "svg", "favicon", "qr"] },
+]
+
+export const groupOf = (id: ToolId) => TOOL_GROUPS.find((g) => g.tools.includes(id))!.name
+
 export const TOOL_BY_ID = Object.fromEntries(TOOLS.map((t) => [t.id, t])) as Record<ToolId, Tool>
 
 export const isToolId = (v: unknown): v is ToolId => typeof v === "string" && v in TOOL_BY_ID
