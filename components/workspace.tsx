@@ -16,8 +16,10 @@ import FaviconTool from "@/components/tools/favicon-tool"
 import QrTool from "@/components/tools/qr-tool"
 import ImageTool from "@/components/tools/image-tool"
 import WatermarkTool from "@/components/tools/watermark-tool"
+import PdfTool from "@/components/tools/pdf-tool"
 import { RELATED_TOOLS, TOOLS, TOOL_BY_ID, type ToolId } from "@/lib/tools"
 import { MAX_FILE_SIZE_MB, MAX_ZIP_FILES } from "@/lib/api"
+import type { PdfToolId } from "@/lib/pdf"
 
 const panel = "rounded-2xl bg-cream ring-1 ring-tint/[0.08] dark:bg-card dark:ring-tint/10"
 const side = "rounded-2xl bg-navy text-cream ring-1 ring-white/5 dark:bg-card dark:ring-tint/10"
@@ -45,10 +47,12 @@ const FEATURE: Record<"remove-bg" | "qr", { title: string; lines: string[] }> = 
   },
 }
 
-function ToolView({ tool }: { tool: ToolId }) {
+function ToolView({ tool, pdfTool }: { tool: ToolId; pdfTool?: PdfToolId | null }) {
   switch (tool) {
     case "convert":
       return <ConvertTool mode="convert" />
+    case "pdf":
+      return <PdfTool initial={pdfTool} />
     case "remove-bg":
       return <ConvertTool mode="remove-bg" />
     case "watermark":
@@ -68,7 +72,7 @@ function ToolView({ tool }: { tool: ToolId }) {
   }
 }
 
-export default function Workspace({ initialTool }: { initialTool: ToolId }) {
+export default function Workspace({ initialTool, initialPdfTool }: { initialTool: ToolId; initialPdfTool?: PdfToolId | null }) {
   const [tool, setTool] = useState<ToolId>(initialTool)
   const current = TOOL_BY_ID[tool]
   const featured = tool === "remove-bg" ? "qr" : "remove-bg"
@@ -156,7 +160,7 @@ export default function Workspace({ initialTool }: { initialTool: ToolId }) {
               <ThemeToggle />
             </header>
             <div key={tool} className="animate-fade-up">
-              <ToolView tool={tool} />
+              <ToolView tool={tool} pdfTool={tool === initialTool ? initialPdfTool : null} />
             </div>
           </section>
 

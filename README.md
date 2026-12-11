@@ -4,7 +4,7 @@
 
 **Every file tool. One place.**
 
-Convert documents, media and spreadsheets, remove photo backgrounds, add or remove watermarks,<br />
+Convert documents, media and spreadsheets, edit, sign and secure PDFs, remove photo backgrounds, add or remove watermarks,<br />
 optimize and resize images, zip and unzip files, generate favicons, and turn links into QR codes, all in the browser.
 
 [![Next.js](https://img.shields.io/badge/Next.js-16-black?logo=next.js)](https://nextjs.org)
@@ -35,6 +35,7 @@ optimize and resize images, zip and unzip files, generate favicons, and turn lin
 | Tool                  | What it does                                                                                     |
 | :-------------------- | :----------------------------------------------------------------------------------------------- |
 | **Convert**           | Converts 21 input types (PDF, Word, PowerPoint, Excel, CSV, images, audio and video). The output formats offered are loaded live for each file. |
+| **PDF Tools**         | 19 PDF tools in one place. **Organize:** merge (drag to order), split by ranges, every page or every N pages, extract, reorder (drag the page thumbnails), delete, and keep odd or even pages. **Optimize:** compress (3 levels) and resize pages to A4, Letter, A3, A5 or Legal. **Edit:** annotate (highlight, underline, strike out, draw, comments and typed text, as real PDF annotations) and sign (draw, type or upload a signature, then drag and resize it on any page). **Document info:** view and edit title, author and other info, or strip all metadata. **Security:** protect with a password (AES-256) and choose what's allowed, unlock, or change the password. **Inspect:** word count with reading time and per-page counts, fonts (embedded or substituted), attachments (download them) and image color spaces. Pages are previewed in the browser with pdf.js; password-protected PDFs ask for the password first. The PDF you open stays open across the tools, and any result can be opened in the next tool ("Keep working on the result"). |
 | **Remove background** | Cuts the subject out of a PNG, JPG or WEBP photo and returns a transparent PNG with a preview.   |
 | **Watermark**         | **Add:** put text (built-in fonts or your own .ttf/.otf/.woff/.woff2 font, color, bold, shadow) or your logo (PNG, JPG, WebP or SVG) on a photo. Drag it to move it, drag its corner or use the slider to resize it, and set opacity, rotation and one of 9 positions. **Remove:** paint over a watermark, logo, text or date stamp with a brush or a box; the API fills it in by copying real texture from around the mark (patch fill), uploading only that area. Either way, download pastes just the changed pixels into your original file, keeping its compression, color profile and camera info. If the server can't be reached within 45 seconds, the browser does the work and saves the whole image. |
 | **Optimize**          | Shrinks images (PNG, JPG, WEBP, GIF, BMP, TIFF) with a quality slider, optional max size (4K, 1920, 1280) and conversion to JPG, PNG or WebP. Removes camera and GPS data unless asked to keep it. Shows how much space was saved and a before/after slider. |
@@ -77,7 +78,7 @@ All tools share:
 | Route          | What's there                                                                                       |
 | :------------- | :------------------------------------------------------------------------------------------------- |
 | `/`            | Homepage: hero, the tools, how it works, and a call to action                                      |
-| `/get-started` | The workspace: tool list, the active tool, recommended tools and supported formats. Open a tool directly with `?tool=` (for example `/get-started?tool=qr`). |
+| `/get-started` | The workspace: tool list, the active tool, recommended tools and supported formats. Open a tool directly with `?tool=` (for example `/get-started?tool=qr`), and a PDF tool with `&pdf=` (for example `/get-started?tool=pdf&pdf=merge`). |
 | `/coffee`      | The "Buy me a coffee" page                                                                         |
 
 ## Support (Buy me a coffee)
@@ -100,6 +101,7 @@ The bank details live in one place, [`lib/support.ts`](lib/support.ts). The cup 
 | Language  | TypeScript                                                         |
 | Styling   | Tailwind CSS 4, using the [Geist](https://vercel.com/font) font    |
 | Icons     | [lucide-react](https://lucide.dev)                                 |
+| PDF       | [pdf.js](https://mozilla.github.io/pdf.js/) (`pdfjs-dist`) for page previews; the editing happens in filer-api |
 | Backend   | [filer-api](https://filer-api.onrender.com/docs), a FastAPI service that uses CloudConvert and remove.bg |
 
 ## Getting started
@@ -159,10 +161,20 @@ filer/
 │   │   ├── watermark-tool.tsx # Watermark: switches between Remove and Add
 │   │   ├── remove-watermark.tsx # Paint a mask, fill on the API (browser fallback)
 │   │   ├── add-watermark.tsx  # Text or logo watermark: drag, resize, rotate, opacity
+│   │   ├── pdf-tool.tsx     # PDF Tools: the list of PDF tools, and the open PDF they share
 │   │   ├── zip-tool.tsx
 │   │   ├── unzip-tool.tsx
 │   │   ├── favicon-tool.tsx
 │   │   └── qr-tool.tsx      # QR codes and short links, with live preview
+│   ├── pdf/
+│   │   ├── shared.tsx       # Opening a PDF (and its password), page thumbnails, results
+│   │   ├── page-stage.tsx   # One page, big, with an overlay; page navigation
+│   │   ├── organize.tsx     # Merge, split, extract, reorder, delete, odd/even
+│   │   ├── optimize.tsx     # Compress and resize pages
+│   │   ├── annotate.tsx     # Highlight, underline, strike out, draw, comment, text
+│   │   ├── sign.tsx         # Draw, type or upload a signature; place it on pages
+│   │   ├── document.tsx     # Metadata, remove metadata, protect, unlock, change password
+│   │   └── inspect.tsx      # Word count, fonts, attachments, color spaces
 │   ├── workspace.tsx        # Get Started layout: sidebars, tool panel, coffee button
 │   ├── tool-dock.tsx        # Phone tool switcher (arrows, swipe, full list)
 │   ├── home-dock.tsx        # Phone section dock on the homepage
@@ -180,6 +192,8 @@ filer/
     ├── api.ts               # API client: uploads with progress, polling, errors
     ├── files.ts             # File types, sizes and validation
     ├── image-edit.ts        # Watermark tools: saving edits via the API, canvas helpers
+    ├── pdf.ts               # PDF tool list, pdf.js loading and page rendering, page lists
+    ├── signature-fonts.ts   # Script fonts for typed signatures
     ├── inpaint.ts           # Smooth fill in the browser, used when the API can't be reached
     ├── qr-shapes.ts         # QR preview drawing: patterns, corners, frames
     ├── support.ts           # Bank details for "Buy me a coffee"
@@ -202,6 +216,12 @@ The frontend talks to [filer-api](https://filer-api.onrender.com/docs):
 | `POST` | `/image/add-watermark`            | Watermark: add text or a logo (API only; the app draws it in the browser) |
 | `POST` | `/image/remove-watermark`         | Watermark: fill the marked area (sent as a crop) |
 | `POST` | `/image/apply-patch`              | Watermark (add and remove): save the edits into the original file |
+| `POST` | `/pdf/merge`, `/pdf/split`, `/pdf/extract`, `/pdf/reorder`, `/pdf/delete`, `/pdf/odd-even` | PDF Tools: organize |
+| `POST` | `/pdf/compress`, `/pdf/resize`    | PDF Tools: optimize                    |
+| `POST` | `/pdf/annotate`, `/pdf/sign`      | PDF Tools: edit                        |
+| `POST` | `/pdf/metadata`, `/pdf/metadata/edit`, `/pdf/metadata/remove` | PDF Tools: document info |
+| `POST` | `/pdf/protect`, `/pdf/unlock`, `/pdf/change-password` | PDF Tools: security |
+| `POST` | `/pdf/word-count`, `/pdf/fonts`, `/pdf/attachments`, `/pdf/color-spaces` | PDF Tools: inspect |
 | `POST` | `/zip`                            | Zip                                    |
 | `POST` | `/unzip`                          | Unzip                                  |
 | `GET`  | `/favicon/options`                | Favicon: shapes, fonts and limits      |
@@ -210,7 +230,7 @@ The frontend talks to [filer-api](https://filer-api.onrender.com/docs):
 | `POST` | `/qr`                             | QR Code with style, logo or text (optionally shortened first) |
 | `POST` | `/shorten`                        | QR Code: short link only               |
 | `GET`  | `/download/{job_id}`              | Download a result                      |
-| `GET`  | `/download/{job_id}/files/{i}`    | Download one file from an unzip, favicon or QR job |
+| `GET`  | `/download/{job_id}/files/{i}`    | Download one file from an unzip, favicon, QR, PDF split or attachments job |
 
 ## Deployment
 

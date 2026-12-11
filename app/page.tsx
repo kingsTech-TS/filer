@@ -218,7 +218,7 @@ export default function Home() {
           <div className="mx-auto max-w-6xl px-4 sm:px-6">
           <div className="mx-auto max-w-2xl text-center">
             <p className="text-sm font-semibold text-brand">Tools</p>
-            <h2 className="mt-2 text-3xl sm:text-4xl font-semibold tracking-tight text-cream">Nine tools for everyday files</h2>
+            <h2 className="mt-2 text-3xl sm:text-4xl font-semibold tracking-tight text-cream">Ten tools for everyday files</h2>
             <p className="mt-3 text-cream/70 dark:text-fg-muted">Pick one and get going — no account, no install.</p>
           </div>
           <div className="mt-10 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">

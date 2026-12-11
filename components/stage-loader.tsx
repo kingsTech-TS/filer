@@ -190,6 +190,7 @@ function Stepper({ status, step, icon }: { status: Stage; step: string; icon: Lu
 
 const DEFAULT_CAPTIONS: Record<ToolId, string> = {
   convert: "Converting your file",
+  pdf: "Working on your PDF",
   "remove-bg": "Detecting the subject & removing the background",
   watermark: "Editing your image",
   optimize: "Compressing your image",

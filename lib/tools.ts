@@ -1,6 +1,6 @@
-import { AppWindow, Eraser, ImageDown, ImageUpscale, Package, PackageOpen, QrCode, Repeat, WandSparkles, type LucideIcon } from "lucide-react"
+import { AppWindow, Eraser, FileText, ImageDown, ImageUpscale, Package, PackageOpen, QrCode, Repeat, WandSparkles, type LucideIcon } from "lucide-react"
 
-export type ToolId = "convert" | "remove-bg" | "watermark" | "optimize" | "resize" | "zip" | "unzip" | "favicon" | "qr"
+export type ToolId = "convert" | "pdf" | "remove-bg" | "watermark" | "optimize" | "resize" | "zip" | "unzip" | "favicon" | "qr"
 
 export interface Tool {
   id: ToolId
@@ -18,6 +18,13 @@ export const TOOLS: Tool[] = [
     icon: Repeat,
     step: "Convert",
     description: "Docs, slides, sheets, images, audio & video",
+  },
+  {
+    id: "pdf",
+    label: "PDF Tools",
+    icon: FileText,
+    step: "Edit",
+    description: "Merge, split, compress, sign, annotate, protect and inspect PDFs",
   },
   {
     id: "remove-bg",
@@ -83,7 +90,8 @@ export const isToolId = (v: unknown): v is ToolId => typeof v === "string" && v 
 
 /** Tools suggested next to each tool on the Get Started page. */
 export const RELATED_TOOLS: Record<ToolId, [ToolId, ToolId]> = {
-  convert: ["optimize", "zip"],
+  convert: ["pdf", "optimize"],
+  pdf: ["convert", "zip"],
   "remove-bg": ["resize", "favicon"],
   watermark: ["remove-bg", "optimize"],
   optimize: ["resize", "convert"],
