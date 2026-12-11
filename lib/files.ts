@@ -81,3 +81,15 @@ export function formatList(exts: string[]) {
   const upper = exts.map((e) => e.toUpperCase())
   return upper.length > 1 ? `${upper.slice(0, -1).join(", ")} or ${upper.at(-1)}` : (upper[0] ?? "")
 }
+
+/** Saves a blob to the user's device as fileName. */
+export function saveBlob(blob: Blob, fileName: string) {
+  const url = URL.createObjectURL(blob)
+  const a = document.createElement("a")
+  a.href = url
+  a.download = fileName
+  document.body.appendChild(a)
+  a.click()
+  document.body.removeChild(a)
+  setTimeout(() => URL.revokeObjectURL(url), 1000)
+}

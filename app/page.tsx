@@ -218,19 +218,24 @@ export default function Home() {
           <div className="mx-auto max-w-6xl px-4 sm:px-6">
           <div className="mx-auto max-w-2xl text-center">
             <p className="text-sm font-semibold text-brand">Tools</p>
-            <h2 className="mt-2 text-3xl sm:text-4xl font-semibold tracking-tight text-cream">Ten tools for everyday files</h2>
+            <h2 className="mt-2 text-3xl sm:text-4xl font-semibold tracking-tight text-cream">Fifteen tools for everyday files</h2>
             <p className="mt-3 text-cream/70 dark:text-fg-muted">Pick one and get going — no account, no install.</p>
           </div>
           <div className="mt-10 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-            {TOOLS.map(({ id, icon: Icon, label, description }) => (
+            {TOOLS.map(({ id, icon: Icon, label, description, featured }) => (
               <Link
                 key={id}
                 href={`/get-started?tool=${id}`}
-                className="group flex items-start gap-4 sm:block rounded-2xl p-4 sm:p-5 bg-cream ring-1 ring-tint/10 hover:ring-brand hover:-translate-y-0.5 hover:shadow-xl hover:shadow-black/20 transition-all dark:bg-card"
+                className="group relative flex items-start gap-4 sm:block rounded-2xl p-4 sm:p-5 bg-cream ring-1 ring-tint/10 hover:ring-brand hover:-translate-y-0.5 hover:shadow-xl hover:shadow-black/20 transition-all dark:bg-card"
               >
                 <span className="grid place-items-center w-10 h-10 shrink-0 rounded-xl bg-navy text-brand dark:bg-brand/15">
                   <Icon className="w-5 h-5" />
                 </span>
+                {featured && (
+                  <span className="absolute top-3 right-3 rounded-full bg-brand px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-navy">
+                    Featured
+                  </span>
+                )}
                 <div className="min-w-0">
                 <h3 className="sm:mt-4 font-semibold">{label === "Remove BG" ? "Remove background" : label}</h3>
                 <p className="mt-1 text-sm text-fg-subtle">{description}</p>

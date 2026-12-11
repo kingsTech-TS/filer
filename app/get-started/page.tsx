@@ -5,7 +5,7 @@ import { isPdfToolId } from "@/lib/pdf"
 
 export const metadata: Metadata = {
   title: "Get started — Filer",
-  description: "Convert files, edit and secure PDFs, optimize and resize images, remove backgrounds, zip and unzip, make favicons and QR codes.",
+  description: "Convert files, edit and secure PDFs, optimize, resize and blur images, remove backgrounds, make memes, pick colors, build gradients, inspect SVGs, zip and unzip, and make favicons and QR codes.",
 }
 
 export default async function GetStartedPage({ searchParams }: { searchParams: Promise<{ tool?: string | string[]; pdf?: string | string[] }> }) {

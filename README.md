@@ -5,7 +5,8 @@
 **Every file tool. One place.**
 
 Convert documents, media and spreadsheets, edit, sign and secure PDFs, remove photo backgrounds, add or remove watermarks,<br />
-optimize and resize images, zip and unzip files, generate favicons, and turn links into QR codes, all in the browser.
+optimize, resize and blur images, make memes, pick colors, build gradients, inspect SVGs safely, zip and unzip files,<br />
+generate favicons, and turn links into QR codes, all in the browser.
 
 [![Next.js](https://img.shields.io/badge/Next.js-16-black?logo=next.js)](https://nextjs.org)
 [![React](https://img.shields.io/badge/React-19-61DAFB?logo=react&logoColor=white)](https://react.dev)
@@ -40,6 +41,11 @@ optimize and resize images, zip and unzip files, generate favicons, and turn lin
 | **Watermark**         | **Add:** put text (built-in fonts or your own .ttf/.otf/.woff/.woff2 font, color, bold, shadow) or your logo (PNG, JPG, WebP or SVG) on a photo. Drag it to move it, drag its corner or use the slider to resize it, and set opacity, rotation and one of 9 positions. **Remove:** paint over a watermark, logo, text or date stamp with a brush or a box; the API fills it in by copying real texture from around the mark (patch fill), uploading only that area. Either way, download pastes just the changed pixels into your original file, keeping its compression, color profile and camera info. If the server can't be reached within 45 seconds, the browser does the work and saves the whole image. |
 | **Optimize**          | Shrinks images (PNG, JPG, WEBP, GIF, BMP, TIFF) with a quality slider, optional max size (4K, 1920, 1280) and conversion to JPG, PNG or WebP. Removes camera and GPS data unless asked to keep it. Shows how much space was saved and a before/after slider. |
 | **Resize**            | Resizes or upscales images by scale (0.25×–4×) or to an exact width and height, with an aspect-ratio lock and crop, fit or stretch options. Enlarged images are sharpened (auto, low, medium or high) to stay crisp. Shows the output size before you start, and a before/after slider. |
+| **Blur Image**        | Blurs a whole image for backgrounds and wallpapers, with presets (soft to heavy), a strength slider and optional darkening for text on top. The live preview matches the download: the blur is sized to the picture, and its edges stay solid instead of fading. |
+| **Meme Maker**        | Classic outlined top and bottom text, or white caption bars, in Anton, Oswald, Bangers or Comic Neue, with size, colors and ALL CAPS. Long text wraps and shrinks to fit. The preview is drawn with the same measurements as the server, so line breaks match the download. |
+| **Color Picker**      | Saturation/brightness square with hue and opacity bars (mouse, touch or keyboard), editable HEX, RGB, HSL and HSV that each update the color (CSS names work too), CMYK, WCAG contrast on white and black, harmonies, tints and shades, a screen eyedropper (Chrome and Edge), and picking from an uploaded photo plus its main colors. |
+| **Gradients** ⭐       | Linear, radial and conic gradients with a live preview, a direction dial, a draggable center, a stop bar (click to add, drag to move, any color with opacity), presets, random and reverse. Copy the CSS, or download a PNG, JPG or WebP (HD, 4K, square, story or custom, up to 8000px) that matches the CSS exactly. Featured in the workspace spotlight and on the homepage. |
+| **SVG Viewer**        | Upload or paste an SVG. It's cleaned on the server first (scripts, event handlers, embedded HTML and outside links removed; entity attacks refused), then shown as a plain picture with zoom and clear/light/dark backgrounds. Lists what was removed, its size and viewBox, element counts, colors (click to copy), fonts and warnings; shows the clean code; downloads the clean SVG or a PNG at 1×, 2× or 4×. |
 | **Zip**               | Bundles up to 50 files of any type into one `.zip` with a custom name.                           |
 | **Unzip**             | Lists every file inside a `.zip` or `.rar`, with its folder path, and downloads them one at a time. |
 | **Favicon**           | Builds a full favicon pack (ICO, PNG sizes, Apple and Android icons, manifest and `<head>` HTML) from text, an emoji or an image. Text can use any Google Font or an uploaded font file (TTF, OTF, TTC, WOFF, WOFF2). Includes a live light/dark preview. |
@@ -162,6 +168,11 @@ filer/
 │   │   ├── remove-watermark.tsx # Paint a mask, fill on the API (browser fallback)
 │   │   ├── add-watermark.tsx  # Text or logo watermark: drag, resize, rotate, opacity
 │   │   ├── pdf-tool.tsx     # PDF Tools: the list of PDF tools, and the open PDF they share
+│   │   ├── blur-tool.tsx    # Blur Image, with live preview
+│   │   ├── meme-tool.tsx    # Meme Maker, with a canvas preview that matches the server
+│   │   ├── color-tool.tsx   # Color Picker: picker, formats, contrast, harmonies, photo colors
+│   │   ├── gradient-tool.tsx # Gradients: stops, dial, presets, CSS and image download
+│   │   ├── svg-tool.tsx     # SVG Viewer: clean, preview, inspect, export
 │   │   ├── zip-tool.tsx
 │   │   ├── unzip-tool.tsx
 │   │   ├── favicon-tool.tsx
@@ -183,6 +194,7 @@ filer/
 │   ├── controls.tsx         # Form controls (segmented, slider, switch, color…)
 │   ├── download-button.tsx  # Download buttons with streaming progress
 │   ├── dropzone.tsx         # Drag-and-drop file picker
+│   ├── job-image.tsx        # Shows a finished image result
 │   ├── stage-loader.tsx     # Animated loaders and step tracker
 │   └── task-view.tsx        # Shared busy, error and result screen
 ├── hooks/
@@ -190,10 +202,12 @@ filer/
 │   └── use-download.ts      # Download with progress
 └── lib/
     ├── api.ts               # API client: uploads with progress, polling, errors
+    ├── color.ts             # Color parsing and conversion (HEX, RGB, HSL, HSV), contrast
     ├── files.ts             # File types, sizes and validation
     ├── image-edit.ts        # Watermark tools: saving edits via the API, canvas helpers
     ├── pdf.ts               # PDF tool list, pdf.js loading and page rendering, page lists
     ├── signature-fonts.ts   # Script fonts for typed signatures
+    ├── meme-fonts.ts        # Meme fonts (same as the server's)
     ├── inpaint.ts           # Smooth fill in the browser, used when the API can't be reached
     ├── qr-shapes.ts         # QR preview drawing: patterns, corners, frames
     ├── support.ts           # Bank details for "Buy me a coffee"
@@ -222,6 +236,12 @@ The frontend talks to [filer-api](https://filer-api.onrender.com/docs):
 | `POST` | `/pdf/metadata`, `/pdf/metadata/edit`, `/pdf/metadata/remove` | PDF Tools: document info |
 | `POST` | `/pdf/protect`, `/pdf/unlock`, `/pdf/change-password` | PDF Tools: security |
 | `POST` | `/pdf/word-count`, `/pdf/fonts`, `/pdf/attachments`, `/pdf/color-spaces` | PDF Tools: inspect |
+| `POST` | `/image/blur`                     | Blur Image                             |
+| `POST` | `/image/meme`                     | Meme Maker                             |
+| `GET`  | `/color/convert?value=`           | Color Picker: name, harmonies, tints, shades, CMYK |
+| `POST` | `/color/palette`                  | Color Picker: main colors of a photo   |
+| `POST` | `/gradient/render`                | Gradients: download as an image        |
+| `POST` | `/svg/inspect`                    | SVG Viewer: clean and describe         |
 | `POST` | `/zip`                            | Zip                                    |
 | `POST` | `/unzip`                          | Unzip                                  |
 | `GET`  | `/favicon/options`                | Favicon: shapes, fonts and limits      |

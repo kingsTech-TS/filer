@@ -17,6 +17,11 @@ import QrTool from "@/components/tools/qr-tool"
 import ImageTool from "@/components/tools/image-tool"
 import WatermarkTool from "@/components/tools/watermark-tool"
 import PdfTool from "@/components/tools/pdf-tool"
+import BlurTool from "@/components/tools/blur-tool"
+import MemeTool from "@/components/tools/meme-tool"
+import ColorTool from "@/components/tools/color-tool"
+import GradientTool from "@/components/tools/gradient-tool"
+import SvgTool from "@/components/tools/svg-tool"
 import { RELATED_TOOLS, TOOLS, TOOL_BY_ID, type ToolId } from "@/lib/tools"
 import { MAX_FILE_SIZE_MB, MAX_ZIP_FILES } from "@/lib/api"
 import type { PdfToolId } from "@/lib/pdf"
@@ -36,14 +41,14 @@ const FORMAT_GROUPS = [
 ]
 
 /** The tool spotlighted in the right column. */
-const FEATURE: Record<"remove-bg" | "qr", { title: string; lines: string[] }> = {
+const FEATURE: Record<"gradient" | "remove-bg", { title: string; lines: string[] }> = {
+  gradient: {
+    title: "Gradient generator",
+    lines: ["Linear, radial and conic gradients", "Copy the CSS or download a 4K wallpaper"],
+  },
   "remove-bg": {
     title: "Remove background",
     lines: ["Cut the subject out of any photo", "Download it as a transparent PNG"],
-  },
-  qr: {
-    title: "QR codes & short links",
-    lines: ["Turn any link into a QR code", "Shorten the link at the same time"],
   },
 }
 
@@ -61,6 +66,16 @@ function ToolView({ tool, pdfTool }: { tool: ToolId; pdfTool?: PdfToolId | null 
       return <ImageTool mode="optimize" />
     case "resize":
       return <ImageTool mode="resize" />
+    case "blur":
+      return <BlurTool />
+    case "meme":
+      return <MemeTool />
+    case "color":
+      return <ColorTool />
+    case "gradient":
+      return <GradientTool />
+    case "svg":
+      return <SvgTool />
     case "zip":
       return <ZipTool />
     case "unzip":
@@ -75,7 +90,7 @@ function ToolView({ tool, pdfTool }: { tool: ToolId; pdfTool?: PdfToolId | null 
 export default function Workspace({ initialTool, initialPdfTool }: { initialTool: ToolId; initialPdfTool?: PdfToolId | null }) {
   const [tool, setTool] = useState<ToolId>(initialTool)
   const current = TOOL_BY_ID[tool]
-  const featured = tool === "remove-bg" ? "qr" : "remove-bg"
+  const featured = tool === "gradient" ? "remove-bg" : "gradient"
   const FeaturedIcon = TOOL_BY_ID[featured].icon
 
   const select = (id: ToolId) => {

@@ -1,6 +1,38 @@
-import { AppWindow, Eraser, FileText, ImageDown, ImageUpscale, Package, PackageOpen, QrCode, Repeat, WandSparkles, type LucideIcon } from "lucide-react"
+import {
+  AppWindow,
+  Blend,
+  Droplets,
+  Eraser,
+  FileCode,
+  FileText,
+  ImageDown,
+  ImageUpscale,
+  Laugh,
+  Package,
+  PackageOpen,
+  Pipette,
+  QrCode,
+  Repeat,
+  WandSparkles,
+  type LucideIcon,
+} from "lucide-react"
 
-export type ToolId = "convert" | "pdf" | "remove-bg" | "watermark" | "optimize" | "resize" | "zip" | "unzip" | "favicon" | "qr"
+export type ToolId =
+  | "convert"
+  | "pdf"
+  | "remove-bg"
+  | "watermark"
+  | "optimize"
+  | "resize"
+  | "blur"
+  | "meme"
+  | "color"
+  | "gradient"
+  | "svg"
+  | "zip"
+  | "unzip"
+  | "favicon"
+  | "qr"
 
 export interface Tool {
   id: ToolId
@@ -9,6 +41,8 @@ export interface Tool {
   /** Middle step in the Upload → X → Download tracker. */
   step: string
   description: string
+  /** Marked "Featured" on the home page. */
+  featured?: boolean
 }
 
 export const TOOLS: Tool[] = [
@@ -55,6 +89,42 @@ export const TOOLS: Tool[] = [
     description: "Resize or upscale images and keep them sharp",
   },
   {
+    id: "blur",
+    label: "Blur Image",
+    icon: Droplets,
+    step: "Blur",
+    description: "Blur a whole image for backgrounds and wallpapers",
+  },
+  {
+    id: "meme",
+    label: "Meme Maker",
+    icon: Laugh,
+    step: "Make",
+    description: "Add top and bottom text or caption bars to any picture",
+  },
+  {
+    id: "color",
+    label: "Color Picker",
+    icon: Pipette,
+    step: "Pick",
+    description: "Pick and convert HEX, RGB, HSL and HSV, and pull colors from photos",
+  },
+  {
+    id: "gradient",
+    label: "Gradients",
+    icon: Blend,
+    step: "Render",
+    description: "Linear, radial and conic CSS gradients, as code or a wallpaper",
+    featured: true,
+  },
+  {
+    id: "svg",
+    label: "SVG Viewer",
+    icon: FileCode,
+    step: "Check",
+    description: "Preview and inspect SVG files safely",
+  },
+  {
     id: "zip",
     label: "Zip",
     icon: Package,
@@ -96,6 +166,11 @@ export const RELATED_TOOLS: Record<ToolId, [ToolId, ToolId]> = {
   watermark: ["remove-bg", "optimize"],
   optimize: ["resize", "convert"],
   resize: ["optimize", "watermark"],
+  blur: ["meme", "resize"],
+  meme: ["blur", "watermark"],
+  color: ["gradient", "svg"],
+  gradient: ["color", "favicon"],
+  svg: ["color", "convert"],
   zip: ["unzip", "optimize"],
   unzip: ["zip", "convert"],
   favicon: ["remove-bg", "qr"],
