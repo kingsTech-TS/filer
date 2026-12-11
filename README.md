@@ -4,7 +4,7 @@
 
 **Every file tool. One place.**
 
-Convert documents, media and spreadsheets, remove photo backgrounds and watermarks,<br />
+Convert documents, media and spreadsheets, remove photo backgrounds, add or remove watermarks,<br />
 optimize and resize images, zip and unzip files, generate favicons, and turn links into QR codes, all in the browser.
 
 [![Next.js](https://img.shields.io/badge/Next.js-16-black?logo=next.js)](https://nextjs.org)
@@ -36,7 +36,7 @@ optimize and resize images, zip and unzip files, generate favicons, and turn lin
 | :-------------------- | :----------------------------------------------------------------------------------------------- |
 | **Convert**           | Converts 21 input types (PDF, Word, PowerPoint, Excel, CSV, images, audio and video). The output formats offered are loaded live for each file. |
 | **Remove background** | Cuts the subject out of a PNG, JPG or WEBP photo and returns a transparent PNG with a preview.   |
-| **Watermark**         | Erases a watermark, logo, text or date stamp: paint over it with a brush or drag a box. The API fills it in by copying real texture from around the mark (patch fill), so grass, fabric or grain carry through instead of blurring. Only the area around the mark is uploaded. Download pastes just the changed pixels into your original file, keeping its compression, color profile and camera info. Several passes, undo, hold to see the original. If the server can't be reached within 45 seconds, a simpler smooth fill runs in the browser and the whole image is saved from there. |
+| **Watermark**         | **Add:** put text (font, color, bold, shadow) or your logo (PNG, JPG, WebP or SVG) on a photo. Drag it to move it, drag its corner or use the slider to resize it, and set opacity, rotation and one of 9 positions. **Remove:** paint over a watermark, logo, text or date stamp with a brush or a box; the API fills it in by copying real texture from around the mark (patch fill), uploading only that area. Either way, download pastes just the changed pixels into your original file, keeping its compression, color profile and camera info. If the server can't be reached within 45 seconds, the browser does the work and saves the whole image. |
 | **Optimize**          | Shrinks images (PNG, JPG, WEBP, GIF, BMP, TIFF) with a quality slider, optional max size (4K, 1920, 1280) and conversion to JPG, PNG or WebP. Removes camera and GPS data unless asked to keep it. Shows how much space was saved and a before/after slider. |
 | **Resize**            | Resizes or upscales images by scale (0.25×–4×) or to an exact width and height, with an aspect-ratio lock and crop, fit or stretch options. Enlarged images are sharpened (auto, low, medium or high) to stay crisp. Shows the output size before you start, and a before/after slider. |
 | **Zip**               | Bundles up to 50 files of any type into one `.zip` with a custom name.                           |
@@ -156,7 +156,9 @@ filer/
 │   ├── tools/
 │   │   ├── convert-tool.tsx # Convert and Remove background
 │   │   ├── image-tool.tsx   # Optimize and Resize, with before/after slider
-│   │   ├── watermark-tool.tsx # Watermark remover: paint a mask, fill on the API (browser fallback)
+│   │   ├── watermark-tool.tsx # Watermark: switches between Remove and Add
+│   │   ├── remove-watermark.tsx # Paint a mask, fill on the API (browser fallback)
+│   │   ├── add-watermark.tsx  # Text or logo watermark: drag, resize, rotate, opacity
 │   │   ├── zip-tool.tsx
 │   │   ├── unzip-tool.tsx
 │   │   ├── favicon-tool.tsx
@@ -177,6 +179,7 @@ filer/
 └── lib/
     ├── api.ts               # API client: uploads with progress, polling, errors
     ├── files.ts             # File types, sizes and validation
+    ├── image-edit.ts        # Watermark tools: saving edits via the API, canvas helpers
     ├── inpaint.ts           # Smooth fill in the browser, used when the API can't be reached
     ├── qr-shapes.ts         # QR preview drawing: patterns, corners, frames
     ├── support.ts           # Bank details for "Buy me a coffee"
@@ -196,8 +199,9 @@ The frontend talks to [filer-api](https://filer-api.onrender.com/docs):
 | `POST` | `/remove-background`              | Remove background                      |
 | `POST` | `/image/optimize`                 | Optimize                               |
 | `POST` | `/image/resize`                   | Resize                                 |
+| `POST` | `/image/add-watermark`            | Watermark: add text or a logo (API only; the app draws it in the browser) |
 | `POST` | `/image/remove-watermark`         | Watermark: fill the marked area (sent as a crop) |
-| `POST` | `/image/apply-patch`              | Watermark: save the edits into the original file |
+| `POST` | `/image/apply-patch`              | Watermark (add and remove): save the edits into the original file |
 | `POST` | `/zip`                            | Zip                                    |
 | `POST` | `/unzip`                          | Unzip                                  |
 | `GET`  | `/favicon/options`                | Favicon: shapes, fonts and limits      |

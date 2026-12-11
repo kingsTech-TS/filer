@@ -30,8 +30,8 @@ export const TOOLS: Tool[] = [
     id: "watermark",
     label: "Watermark",
     icon: Eraser,
-    step: "Remove",
-    description: "Paint over a logo, text or date stamp to erase it",
+    step: "Edit",
+    description: "Add text or a logo to a photo, or paint over a mark to erase it",
   },
   {
     id: "optimize",
