@@ -13,10 +13,13 @@ import { API_URL, ApiError, MAX_FILE_SIZE_MB, postForm } from "@/lib/api"
 const INPUTS = ["png", "jpg", "jpeg", "webp", "bmp", "gif"]
 /** Bigger images are refused: the fill runs on this device. */
 const MAX_PIXELS = 40_000_000
-/** How many removals can be undone. */
-const MAX_HISTORY = 8
-/** Past this the server is probably still waking up, so the fill runs in the browser instead. */
-const SERVER_TIMEOUT_MS = 30_000
+/**
+ * Undo keeps the pixels from before each removal, but only the area that was worked on.
+ * Past this many bytes the oldest steps can no longer be undone (their changes are still saved).
+ */
+const MAX_UNDO_BYTES = 120 * 1024 * 1024
+/** Past this the server is probably still waking up (or the job is huge), so the browser takes over. */
+const SERVER_TIMEOUT_MS = 45_000
 /** Mask color on screen (the overlay itself is drawn at half opacity). */
 const MASK_COLOR = "#ec4899"
 
@@ -62,44 +65,118 @@ function drawStroke(ctx: CanvasRenderingContext2D, s: Stroke) {
   ctx.restore()
 }
 
-function canvasBlob(c: HTMLCanvasElement, type = "image/png") {
-  return new Promise<Blob>((resolve, reject) =>
-    c.toBlob((b) => (b ? resolve(b) : reject(new Error("Couldn't read the image"))), type),
-  )
+/** A rectangle of the image, in image pixels. */
+type Rect = { x: number; y: number; w: number; h: number }
+
+/** One removal: where it happened, which pixels changed, and (while undoable) what they were before. */
+interface Step {
+  rect: Rect
+  changed: Uint8Array
+  before: ImageData | null
+}
+
+/** Bounding box of everything painted (erasing only shrinks the mask, so it's ignored). */
+function strokesBounds(strokes: Stroke[]): Rect | null {
+  let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity
+  for (const s of strokes) {
+    if (s.kind === "erase") continue
+    const r = s.kind === "box" ? 0 : s.size / 2
+    const pts = s.kind === "box" ? [s.from, s.to] : s.points
+    for (const p of pts) {
+      x0 = Math.min(x0, p.x - r)
+      y0 = Math.min(y0, p.y - r)
+      x1 = Math.max(x1, p.x + r)
+      y1 = Math.max(y1, p.y + r)
+    }
+  }
+  return x1 < x0 ? null : { x: x0, y: y0, w: x1 - x0, h: y1 - y0 }
 }
 
 /**
- * Sends the image and mask to filer-api's /image/remove-watermark and returns the result's pixels.
- * Returns null when the server can't be reached in time (or the image is over the upload limit),
- * so the caller can do the fill in the browser instead. Errors the server reports are thrown.
+ * The area to send: the mark plus enough surroundings to copy texture from
+ * (matches the padding filer-api's patch fill uses), clamped to the image.
  */
-async function removeOnServer(image: Blob, name: string, mask: Blob, w: number, h: number): Promise<ImageData | null> {
-  if (image.size > MAX_FILE_SIZE_MB * 1024 * 1024) return null
+function workArea(b: Rect, W: number, H: number): Rect {
+  const pad = Math.max(48, Math.round(0.6 * Math.max(b.w, b.h))) + 4
+  const x = Math.max(0, Math.floor(b.x - pad))
+  const y = Math.max(0, Math.floor(b.y - pad))
+  const x1 = Math.min(W, Math.ceil(b.x + b.w + pad))
+  const y1 = Math.min(H, Math.ceil(b.y + b.h + pad))
+  return { x, y, w: x1 - x, h: y1 - y }
+}
+
+function union(a: Rect, b: Rect): Rect {
+  const x = Math.min(a.x, b.x)
+  const y = Math.min(a.y, b.y)
+  return { x, y, w: Math.max(a.x + a.w, b.x + b.w) - x, h: Math.max(a.y + a.h, b.y + b.h) - y }
+}
+
+function canvasBlob(c: HTMLCanvasElement, type = "image/png", quality?: number) {
+  return new Promise<Blob>((resolve, reject) =>
+    c.toBlob((b) => (b ? resolve(b) : reject(new Error("Couldn't read the image"))), type, quality),
+  )
+}
+
+function pngOf(data: ImageData) {
+  const c = document.createElement("canvas")
+  c.width = data.width
+  c.height = data.height
+  c.getContext("2d")!.putImageData(data, 0, 0)
+  return canvasBlob(c)
+}
+
+/** A one-bit mask as a black/white PNG (white = yes). */
+function maskPng(mask: Uint8Array, w: number, h: number) {
+  const data = new ImageData(w, h)
+  for (let i = 0; i < mask.length; i++) {
+    const v = mask[i] ? 255 : 0
+    data.data[i * 4] = data.data[i * 4 + 1] = data.data[i * 4 + 2] = v
+    data.data[i * 4 + 3] = 255
+  }
+  return pngOf(data)
+}
+
+function saveBlob(blob: Blob, name: string) {
+  const url = URL.createObjectURL(blob)
+  const a = document.createElement("a")
+  a.href = url
+  a.download = name
+  a.click()
+  setTimeout(() => URL.revokeObjectURL(url), 1000)
+}
+
+/**
+ * Posts to filer-api and downloads the job's file. Returns null when the server can't be
+ * reached in time (or the upload is over the limit), so the caller can fall back to the
+ * browser. Errors the server reports (bad input) are thrown as ApiError.
+ */
+async function viaServer(path: string, body: FormData, uploadBytes: number): Promise<{ blob: Blob; name: string } | null> {
+  if (uploadBytes > MAX_FILE_SIZE_MB * 1024 * 1024) return null
   const controller = new AbortController()
   const timer = setTimeout(() => controller.abort(), SERVER_TIMEOUT_MS)
   try {
-    const body = new FormData()
-    body.append("file", image, name)
-    body.append("mask", mask, "mask.png")
-    body.append("output_format", "png") // lossless, so repeated passes don't lose quality
-    const res = await postForm<{ download_url: string }>("/image/remove-watermark", body, { signal: controller.signal }, "Removing the watermark failed")
+    const res = await postForm<{ download_url: string; download_name: string }>(path, body, { signal: controller.signal }, "Removing the watermark failed")
     const dl = await fetch(`${API_URL}${res.download_url}`, { signal: controller.signal })
     if (!dl.ok) return null
-    const bitmap = await createImageBitmap(await dl.blob())
-    if (bitmap.width !== w || bitmap.height !== h) return null
-    const c = document.createElement("canvas")
-    c.width = w
-    c.height = h
-    const ctx = c.getContext("2d")!
-    ctx.drawImage(bitmap, 0, 0)
-    bitmap.close()
-    return ctx.getImageData(0, 0, w, h)
+    return { blob: await dl.blob(), name: res.download_name }
   } catch (e) {
     if (e instanceof ApiError) throw e
     return null // offline, asleep or timed out
   } finally {
     clearTimeout(timer)
   }
+}
+
+async function pixelsOf(blob: Blob, w: number, h: number): Promise<ImageData | null> {
+  const bitmap = await createImageBitmap(blob)
+  if (bitmap.width !== w || bitmap.height !== h) return null
+  const c = document.createElement("canvas")
+  c.width = w
+  c.height = h
+  const ctx = c.getContext("2d")!
+  ctx.drawImage(bitmap, 0, 0)
+  bitmap.close()
+  return ctx.getImageData(0, 0, w, h)
 }
 
 export default function WatermarkTool() {
@@ -110,9 +187,10 @@ export default function WatermarkTool() {
   const [brush, setBrush] = useState<Mode>("brush")
   const [brushSize, setBrushSize] = useState(28)
   const [strokes, setStrokes] = useState<Stroke[]>([])
-  /** Earlier versions of the image, for undoing a removal. */
-  const [history, setHistory] = useState<ImageData[]>([])
+  /** Every removal so far, oldest first. */
+  const [history, setHistory] = useState<Step[]>([])
   const [working, setWorking] = useState(false)
+  const [saving, setSaving] = useState(false)
   const [peek, setPeek] = useState(false)
   const [box, setBox] = useState<{ from: Point; to: Point } | null>(null)
 
@@ -124,6 +202,7 @@ export default function WatermarkTool() {
   const ext = file ? getExtension(file.name) : ""
   const hasMask = strokes.some((s) => s.kind !== "erase")
   const edited = history.length > 0
+  const canUndoRemoval = history.length > 0 && history[history.length - 1].before !== null
 
   // Load the chosen file into the canvases
   useEffect(() => {
@@ -252,10 +331,10 @@ export default function WatermarkTool() {
       redrawMask(next)
       return
     }
-    // Nothing painted: undo the last removal
-    const prev = history[history.length - 1]
-    if (!prev) return
-    imageRef.current!.getContext("2d")!.putImageData(prev, 0, 0)
+    // Nothing painted: undo the last removal by putting its area back
+    const last = history[history.length - 1]
+    if (!last?.before) return
+    imageRef.current!.getContext("2d")!.putImageData(last.before, last.rect.x, last.rect.y)
     setHistory(history.slice(0, -1))
   }
 
@@ -272,26 +351,60 @@ export default function WatermarkTool() {
     setWorking(true)
     setError(null)
     try {
-      const { width: w, height: h } = img
+      const bounds = strokesBounds(strokes)
+      if (!bounds) return
+      // Only the area around the mark is sent and changed, not the whole photo
+      const area = workArea(bounds, img.width, img.height)
       const ctx = img.getContext("2d")!
-      const before = ctx.getImageData(0, 0, w, h)
+      const before = ctx.getImageData(area.x, area.y, area.w, area.h)
+      const alpha = maskCanvas.getContext("2d")!.getImageData(area.x, area.y, area.w, area.h).data
+      const mask = new Uint8Array(area.w * area.h)
+      let any = false
+      for (let i = 0; i < mask.length; i++) {
+        mask[i] = alpha[i * 4 + 3] > 0 ? 1 : 0
+        any ||= mask[i] === 1
+      }
+      if (!any) {
+        setError("Everything you painted was erased. Paint over the watermark first.")
+        return
+      }
 
-      // First pass sends the original file; later passes send the edited image (as PNG)
-      const source = edited ? await canvasBlob(img) : file
-      const name = edited ? `${getStem(file.name)}.png` : file.name
-      let after = await removeOnServer(source, name, await canvasBlob(maskCanvas), w, h)
+      const crop = await pngOf(before)
+      const body = new FormData()
+      body.append("file", crop, `${getStem(file.name)}.png`)
+      body.append("mask", await maskPng(mask, area.w, area.h), "mask.png")
+      body.append("output_format", "png") // lossless, so repeated passes don't lose quality
+      body.append("method", "patch")
+      const res = await viaServer("/image/remove-watermark", body, crop.size)
+      let after = res && (await pixelsOf(res.blob, area.w, area.h))
 
       if (!after) {
-        // Server unavailable: do the same fill here. Let the spinner paint before it blocks.
+        // Server unavailable: blend it in here instead. Let the spinner paint before it blocks.
         await new Promise((r) => setTimeout(r, 30))
-        const alpha = maskCanvas.getContext("2d")!.getImageData(0, 0, w, h).data
-        const mask = new Uint8Array(w * h)
-        for (let i = 0; i < mask.length; i++) mask[i] = alpha[i * 4 + 3] > 0 ? 1 : 0
         after = inpaint(before, mask)
       }
 
-      ctx.putImageData(after, 0, 0)
-      setHistory((list) => [...list, before].slice(-MAX_HISTORY))
+      // Remember exactly which pixels changed, for undo and for saving
+      const changed = new Uint8Array(mask.length)
+      for (let i = 0; i < changed.length; i++) {
+        const o = i * 4
+        const a = before.data
+        const b = after.data
+        changed[i] = a[o] !== b[o] || a[o + 1] !== b[o + 1] || a[o + 2] !== b[o + 2] || a[o + 3] !== b[o + 3] ? 1 : 0
+      }
+      ctx.putImageData(after, area.x, area.y)
+
+      setHistory((list) => {
+        const next = [...list, { rect: area, changed, before }]
+        // Over budget: the oldest steps can't be undone any more, but their changes are kept
+        let bytes = next.reduce((n, s) => n + (s.before?.data.byteLength ?? 0), 0)
+        for (let i = 0; i < next.length - 1 && bytes > MAX_UNDO_BYTES; i++) {
+          if (!next[i].before) continue
+          bytes -= next[i].before!.data.byteLength
+          next[i] = { ...next[i], before: null }
+        }
+        return next
+      })
       clearMask()
     } catch (e) {
       setError(e instanceof ApiError ? e.message : "Something went wrong while removing the watermark. Try a smaller image.")
@@ -300,23 +413,42 @@ export default function WatermarkTool() {
     }
   }
 
-  const download = () => {
+  /**
+   * Saves through the API, which pastes only the changed pixels into the original file and
+   * keeps its compression, color profile and camera info. If the server can't be reached,
+   * the whole image is saved from the browser instead.
+   */
+  const download = async () => {
     const c = imageRef.current
-    if (!c || !file) return
-    const out = outputOf(ext)
-    c.toBlob(
-      (blob) => {
-        if (!blob) return setError("Couldn't save the image. Please try again.")
-        const url = URL.createObjectURL(blob)
-        const a = document.createElement("a")
-        a.href = url
-        a.download = `${getStem(file.name)}-clean.${out.ext}`
-        a.click()
-        setTimeout(() => URL.revokeObjectURL(url), 1000)
-      },
-      out.mime,
-      0.95,
-    )
+    if (!c || !file || !history.length) return
+    setSaving(true)
+    setError(null)
+    try {
+      const area = history.map((s) => s.rect).reduce(union)
+      const changed = new Uint8Array(area.w * area.h)
+      for (const { rect, changed: ch } of history) {
+        for (let y = 0; y < rect.h; y++) {
+          const row = (rect.y - area.y + y) * area.w + (rect.x - area.x)
+          for (let x = 0; x < rect.w; x++) if (ch[y * rect.w + x]) changed[row + x] = 1
+        }
+      }
+      const patch = await pngOf(c.getContext("2d")!.getImageData(area.x, area.y, area.w, area.h))
+      const body = new FormData()
+      body.append("file", file)
+      body.append("patch", patch, "patch.png")
+      body.append("mask", await maskPng(changed, area.w, area.h), "mask.png")
+      body.append("x", String(area.x))
+      body.append("y", String(area.y))
+      const res = await viaServer("/image/apply-patch", body, file.size + patch.size)
+      if (res) return saveBlob(res.blob, res.name)
+
+      const out = outputOf(ext)
+      saveBlob(await canvasBlob(c, out.mime, 0.95), `${getStem(file.name)}_clean.${out.ext}`)
+    } catch (e) {
+      setError(e instanceof ApiError ? e.message : "Couldn't save the image. Please try again.")
+    } finally {
+      setSaving(false)
+    }
   }
 
   // ---------- Render ----------
@@ -401,7 +533,7 @@ export default function WatermarkTool() {
       </div>
 
       <div className="grid grid-cols-3 gap-2">
-        <SmallButton onClick={undo} disabled={working || (!strokes.length && !edited)} icon={Undo2}>
+        <SmallButton onClick={undo} disabled={working || saving || (!strokes.length && !canUndoRemoval)} icon={Undo2}>
           Undo
         </SmallButton>
         <SmallButton onClick={clearMask} disabled={working || !strokes.length} icon={RotateCcw}>
@@ -423,7 +555,7 @@ export default function WatermarkTool() {
 
       {error && <InlineError>{error}</InlineError>}
 
-      <PrimaryButton onClick={remove} disabled={working || !hasMask} icon={WandSparkles}>
+      <PrimaryButton onClick={remove} disabled={working || saving || !hasMask} icon={WandSparkles}>
         {hasMask ? "Remove watermark" : edited ? "Paint over anything left" : "Paint over the watermark"}
       </PrimaryButton>
 
@@ -431,11 +563,16 @@ export default function WatermarkTool() {
         <button
           type="button"
           onClick={download}
-          disabled={working}
+          disabled={working || saving}
+          aria-busy={saving}
           className="group animate-fade-up w-full inline-flex items-center justify-center gap-2 h-12 rounded-xl font-semibold text-white bg-gradient-to-r from-emerald-500 to-teal-500 shadow-lg shadow-emerald-500/25 hover:shadow-emerald-500/40 hover:brightness-110 transition-all disabled:opacity-50"
         >
-          <ArrowDown className="w-4 h-4 transition-transform group-hover:translate-y-0.5" strokeWidth={2.5} />
-          Download {outputOf(ext).ext.toUpperCase()}
+          {saving ? (
+            <LoaderCircle className="w-4 h-4 animate-spin" />
+          ) : (
+            <ArrowDown className="w-4 h-4 transition-transform group-hover:translate-y-0.5" strokeWidth={2.5} />
+          )}
+          {saving ? "Saving…" : `Download ${outputOf(ext).ext.toUpperCase()}`}
         </button>
       )}
 
