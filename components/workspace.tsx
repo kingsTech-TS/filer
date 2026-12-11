@@ -15,6 +15,7 @@ import UnzipTool from "@/components/tools/unzip-tool"
 import FaviconTool from "@/components/tools/favicon-tool"
 import QrTool from "@/components/tools/qr-tool"
 import ImageTool from "@/components/tools/image-tool"
+import WatermarkTool from "@/components/tools/watermark-tool"
 import { RELATED_TOOLS, TOOLS, TOOL_BY_ID, type ToolId } from "@/lib/tools"
 import { MAX_FILE_SIZE_MB, MAX_ZIP_FILES } from "@/lib/api"
 
@@ -50,6 +51,8 @@ function ToolView({ tool }: { tool: ToolId }) {
       return <ConvertTool mode="convert" />
     case "remove-bg":
       return <ConvertTool mode="remove-bg" />
+    case "watermark":
+      return <WatermarkTool />
     case "optimize":
       return <ImageTool mode="optimize" />
     case "resize":

@@ -1,6 +1,6 @@
-import { AppWindow, ImageDown, ImageUpscale, Package, PackageOpen, QrCode, Repeat, WandSparkles, type LucideIcon } from "lucide-react"
+import { AppWindow, Eraser, ImageDown, ImageUpscale, Package, PackageOpen, QrCode, Repeat, WandSparkles, type LucideIcon } from "lucide-react"
 
-export type ToolId = "convert" | "remove-bg" | "optimize" | "resize" | "zip" | "unzip" | "favicon" | "qr"
+export type ToolId = "convert" | "remove-bg" | "watermark" | "optimize" | "resize" | "zip" | "unzip" | "favicon" | "qr"
 
 export interface Tool {
   id: ToolId
@@ -25,6 +25,13 @@ export const TOOLS: Tool[] = [
     icon: WandSparkles,
     step: "Remove BG",
     description: "Cut out the subject into a transparent PNG",
+  },
+  {
+    id: "watermark",
+    label: "Watermark",
+    icon: Eraser,
+    step: "Remove",
+    description: "Paint over a logo, text or date stamp to erase it",
   },
   {
     id: "optimize",
@@ -78,8 +85,9 @@ export const isToolId = (v: unknown): v is ToolId => typeof v === "string" && v 
 export const RELATED_TOOLS: Record<ToolId, [ToolId, ToolId]> = {
   convert: ["optimize", "zip"],
   "remove-bg": ["resize", "favicon"],
+  watermark: ["remove-bg", "optimize"],
   optimize: ["resize", "convert"],
-  resize: ["optimize", "remove-bg"],
+  resize: ["optimize", "watermark"],
   zip: ["unzip", "optimize"],
   unzip: ["zip", "convert"],
   favicon: ["remove-bg", "qr"],

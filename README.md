@@ -4,7 +4,7 @@
 
 **Every file tool. One place.**
 
-Convert documents, media and spreadsheets, remove photo backgrounds,<br />
+Convert documents, media and spreadsheets, remove photo backgrounds and watermarks,<br />
 optimize and resize images, zip and unzip files, generate favicons, and turn links into QR codes, all in the browser.
 
 [![Next.js](https://img.shields.io/badge/Next.js-16-black?logo=next.js)](https://nextjs.org)
@@ -36,6 +36,7 @@ optimize and resize images, zip and unzip files, generate favicons, and turn lin
 | :-------------------- | :----------------------------------------------------------------------------------------------- |
 | **Convert**           | Converts 21 input types (PDF, Word, PowerPoint, Excel, CSV, images, audio and video). The output formats offered are loaded live for each file. |
 | **Remove background** | Cuts the subject out of a PNG, JPG or WEBP photo and returns a transparent PNG with a preview.   |
+| **Watermark**         | Erases a watermark, logo, text or date stamp: paint over it with a brush or drag a box, and the area is filled in from its surroundings by the API. If the server can't be reached within 30 seconds, the same fill runs in the browser instead. Several passes, undo, hold to see the original, and download as the same type (PNG, JPG or WebP). Works best over even areas such as sky, walls or skin. |
 | **Optimize**          | Shrinks images (PNG, JPG, WEBP, GIF, BMP, TIFF) with a quality slider, optional max size (4K, 1920, 1280) and conversion to JPG, PNG or WebP. Removes camera and GPS data unless asked to keep it. Shows how much space was saved and a before/after slider. |
 | **Resize**            | Resizes or upscales images by scale (0.25×–4×) or to an exact width and height, with an aspect-ratio lock and crop, fit or stretch options. Enlarged images are sharpened (auto, low, medium or high) to stay crisp. Shows the output size before you start, and a before/after slider. |
 | **Zip**               | Bundles up to 50 files of any type into one `.zip` with a custom name.                           |
@@ -155,6 +156,7 @@ filer/
 │   ├── tools/
 │   │   ├── convert-tool.tsx # Convert and Remove background
 │   │   ├── image-tool.tsx   # Optimize and Resize, with before/after slider
+│   │   ├── watermark-tool.tsx # Watermark remover: paint a mask, fill on the API (browser fallback)
 │   │   ├── zip-tool.tsx
 │   │   ├── unzip-tool.tsx
 │   │   ├── favicon-tool.tsx
@@ -175,6 +177,7 @@ filer/
 └── lib/
     ├── api.ts               # API client: uploads with progress, polling, errors
     ├── files.ts             # File types, sizes and validation
+    ├── inpaint.ts           # Browser copy of the API's watermark fill, used as a fallback
     ├── qr-shapes.ts         # QR preview drawing: patterns, corners, frames
     ├── support.ts           # Bank details for "Buy me a coffee"
     └── tools.ts             # Tool definitions
@@ -193,6 +196,7 @@ The frontend talks to [filer-api](https://filer-api.onrender.com/docs):
 | `POST` | `/remove-background`              | Remove background                      |
 | `POST` | `/image/optimize`                 | Optimize                               |
 | `POST` | `/image/resize`                   | Resize                                 |
+| `POST` | `/image/remove-watermark`         | Watermark                              |
 | `POST` | `/zip`                            | Zip                                    |
 | `POST` | `/unzip`                          | Unzip                                  |
 | `GET`  | `/favicon/options`                | Favicon: shapes, fonts and limits      |
