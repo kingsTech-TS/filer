@@ -125,13 +125,16 @@ function pngOf(data: ImageData) {
   return canvasBlob(c)
 }
 
-/** A one-bit mask as a black/white PNG (white = yes). */
+/**
+ * A one-bit mask as a PNG: opaque white = yes, transparent = no.
+ * (Canvas PNGs always have an alpha channel and the API reads alpha first,
+ * so "no" must be transparent, not just black.)
+ */
 function maskPng(mask: Uint8Array, w: number, h: number) {
   const data = new ImageData(w, h)
   for (let i = 0; i < mask.length; i++) {
-    const v = mask[i] ? 255 : 0
-    data.data[i * 4] = data.data[i * 4 + 1] = data.data[i * 4 + 2] = v
-    data.data[i * 4 + 3] = 255
+    if (!mask[i]) continue
+    data.data[i * 4] = data.data[i * 4 + 1] = data.data[i * 4 + 2] = data.data[i * 4 + 3] = 255
   }
   return pngOf(data)
 }
